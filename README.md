@@ -126,3 +126,189 @@ The six files can sit in the folder you link — at its root or inside it (the s
 The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The two Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
 
 The built-in **setup guide** in the app shows a complete working example per file and includes a prompt that makes an AI coding agent create and fill all six files for your repository — plus two skills that make it run the project through these boards from then on.
+
+## Example files
+
+Minimal, complete versions of each file — copy them as a starting point and adjust freely.
+
+### `KANBAN.json`
+
+```json
+{
+  "enums": {
+    "status": [
+      { "value": "todo", "label": "To do", "color": "slate", "semantic": "active" },
+      { "value": "doing", "label": "Doing", "color": "blue", "semantic": "active" },
+      { "value": "blocked", "label": "Blocked", "color": "rose", "semantic": "blocked" },
+      { "value": "done", "label": "Done", "color": "emerald", "semantic": "completed" }
+    ],
+    "priority": [
+      { "value": "low", "label": "Low", "color": "slate" },
+      { "value": "high", "label": "High", "color": "amber" }
+    ]
+  },
+  "fields": {
+    "status": { "type": "enum", "enum": "status", "label": "Status" },
+    "priority": { "type": "enum", "enum": "priority", "label": "Priority" },
+    "description": { "type": "text", "markdown": true, "label": "Description" },
+    "qa": { "type": "reference", "document": "QA_BOARD", "label": "QA record" }
+  },
+  "items": [
+    {
+      "id": "TASK-1",
+      "title": "Add a health check endpoint",
+      "status": "doing",
+      "priority": "high",
+      "description": "Return **200** with the current revision."
+    }
+  ],
+  "view": { "groupBy": "status", "cardFields": ["priority"] }
+}
+```
+
+### `QA_BOARD.json`
+
+```json
+{
+  "enums": {
+    "status": [
+      { "value": "open", "label": "Open", "color": "rose", "semantic": "active" },
+      { "value": "investigating", "label": "Investigating", "color": "amber", "semantic": "active" },
+      { "value": "waiting", "label": "Waiting for information", "color": "orange", "semantic": "blocked" },
+      { "value": "verified", "label": "Verified fixed", "color": "emerald", "semantic": "completed" },
+      { "value": "wontfix", "label": "Won't fix", "color": "gray" }
+    ],
+    "severity": [
+      { "value": "minor", "label": "Minor", "color": "slate" },
+      { "value": "major", "label": "Major", "color": "amber" },
+      { "value": "critical", "label": "Critical", "color": "rose" }
+    ]
+  },
+  "fields": {
+    "status": { "type": "enum", "enum": "status", "label": "Status" },
+    "severity": { "type": "enum", "enum": "severity", "label": "Severity" },
+    "steps": { "type": "text", "markdown": true, "label": "Steps to reproduce" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "QA-1",
+      "title": "Cart keeps a declined item",
+      "status": "open",
+      "severity": "critical",
+      "steps": "1. Pay with a declined card\n2. The item stays in the cart",
+      "task": { "document": "KANBAN", "id": "TASK-1" }
+    }
+  ],
+  "view": { "groupBy": "status", "cardFields": ["severity"] }
+}
+```
+
+### `TEST_CASES.json`
+
+```json
+{
+  "enums": {
+    "category": [
+      { "value": "checkout", "label": "Checkout", "color": "indigo" },
+      { "value": "payments", "label": "Payments", "color": "teal" }
+    ],
+    "priority": [
+      { "value": "high", "label": "High", "color": "amber" },
+      { "value": "low", "label": "Low", "color": "slate" }
+    ]
+  },
+  "fields": {
+    "category": { "type": "enum", "enum": "category", "label": "Category" },
+    "priority": { "type": "enum", "enum": "priority", "label": "Priority" },
+    "expectedResult": { "type": "text", "markdown": true, "label": "Expected result" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "TC-1",
+      "title": "Successful card payment",
+      "category": "payments",
+      "priority": "high",
+      "expectedResult": "The cart is cleared and the order appears with status **paid**.",
+      "task": { "document": "KANBAN", "id": "TASK-1" }
+    }
+  ],
+  "view": { "groupBy": "category", "cardFields": ["priority"] }
+}
+```
+
+### `QA_RUNS.json`
+
+```json
+{
+  "enums": {
+    "status": [
+      { "value": "passed", "label": "Passed", "color": "emerald", "semantic": "passed" },
+      { "value": "failed", "label": "Failed", "color": "rose", "semantic": "failed" },
+      { "value": "blocked", "label": "Blocked", "color": "orange", "semantic": "blocked" },
+      { "value": "skipped", "label": "Skipped", "color": "gray" }
+    ]
+  },
+  "fields": {
+    "timestamp": { "type": "date", "label": "Timestamp", "required": true },
+    "status": { "type": "enum", "enum": "status", "label": "Result", "required": true },
+    "actualResult": { "type": "text", "markdown": true, "label": "Actual result" },
+    "testCase": { "type": "reference", "document": "TEST_CASES", "label": "Test case", "required": true },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "RUN-1",
+      "timestamp": "2026-12-05T14:20:00Z",
+      "status": "passed",
+      "actualResult": "Staging, checkout flow: cart cleared, order **paid**.",
+      "testCase": { "document": "TEST_CASES", "id": "TC-1" },
+      "task": { "document": "KANBAN", "id": "TASK-1" }
+    }
+  ]
+}
+```
+
+### `AI_ARCHITECTURE_MAP.md`
+
+````markdown
+# Architecture
+
+The service is a small HTTP API with a Postgres database.
+
+```mermaid
+flowchart LR
+  Client --> API --> Database
+  API --> Provider[Payment provider]
+```
+
+> [!note] Naming
+> "Intent" always means a payment intent.
+
+## Components
+
+- **API** — HTTP handlers, no business logic. Tracked in [[KANBAN|the task board]].
+- **Payments** — idempotency keys and retries. Risks in [[TECHNICAL_REPORT#Debt]].
+````
+
+### `TECHNICAL_REPORT.md`
+
+````markdown
+# Technical report
+
+## Decisions
+
+### Idempotency keys on payment intents
+**Status:** decided (TASK-1). Retries replay the stored response instead of charging twice.
+
+## Complexity
+
+| Area | Complexity | Reason |
+| --- | --- | --- |
+| Payments | High | Retries and idempotency |
+| Cart | Low | Plain CRUD |
+
+> [!warning] Debt
+> The ledger export scans the whole table — tracked as TASK-5.
+````

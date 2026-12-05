@@ -42,12 +42,18 @@
       }
     };
   });
+
+  /** A click on the dimmed area around the dialog closes it, like the X button. */
+  function onBackdropClick(event: MouseEvent): void {
+    if (event.target === dialog) dialog?.close();
+  }
 </script>
 
 <dialog
   bind:this={dialog}
   class="pm-dialog {width} max-h-[88vh] w-[calc(100vw-2rem)] rounded-2xl p-0 text-ink"
   aria-label={title}
+  onclick={onBackdropClick}
   onclose={() => onClose()}
 >
   <div class="flex max-h-[88vh] flex-col">
