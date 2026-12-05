@@ -1,0 +1,75 @@
+{
+  "enums": {
+    "category": [
+      { "value": "checkout", "label": "Checkout", "color": "indigo" },
+      { "value": "payments", "label": "Payments", "color": "teal" },
+      { "value": "account", "label": "Account", "color": "fuchsia" },
+      { "value": "reporting", "label": "Reporting", "color": "gray" }
+    ],
+    "priority": [
+      { "value": "low", "label": "Low", "color": "slate" },
+      { "value": "medium", "label": "Medium", "color": "sky" },
+      { "value": "high", "label": "High", "color": "amber" },
+      { "value": "urgent", "label": "Urgent", "color": "rose" }
+    ]
+  },
+  "fields": {
+    "expectedResult": { "type": "text", "markdown": true, "label": "Expected result", "required": true },
+    "preconditions": { "type": "text", "markdown": true, "label": "Preconditions" },
+    "steps": { "type": "text", "markdown": true, "label": "Steps" },
+    "environment": { "type": "text", "label": "Environment" },
+    "category": { "type": "enum", "enum": "category", "label": "Category" },
+    "priority": { "type": "enum", "enum": "QA_BOARD.json#priority", "label": "Priority" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "TC-1",
+      "title": "Successful card payment",
+      "category": "payments",
+      "priority": "urgent",
+      "environment": "staging · eu-west",
+      "preconditions": "A user with an empty cart and a saved visa card.",
+      "steps": "1. Add any item to the cart\n2. Pay with the saved card\n3. Open the order in the admin",
+      "expectedResult": "The order is `paid`, the confirmation page shows the last four digits and a receipt email is queued."
+    },
+    {
+      "id": "TC-2",
+      "title": "Declined card clears the cart item",
+      "category": "checkout",
+      "priority": "high",
+      "environment": "staging · eu-west",
+      "preconditions": "One item worth more than the card limit.",
+      "steps": "1. Pay with `4000 0000 0000 0002`",
+      "expectedResult": "The authorization is declined, the item is removed from the cart and a message explains what to do next."
+    },
+    {
+      "id": "TC-3",
+      "title": "Retrying an intent with the same idempotency key",
+      "category": "payments",
+      "priority": "high",
+      "preconditions": "The API accepts an `Idempotency-Key` header.",
+      "steps": "1. `POST /v2/intents` with key `abc`\n2. Repeat the exact request\n3. Repeat after 10 minutes",
+      "expectedResult": "All three responses carry the **same** intent id and status."
+    },
+    {
+      "id": "TC-4",
+      "title": "Refunds over 100% of the capture are rejected",
+      "category": "payments",
+      "priority": "medium",
+      "steps": "Refund `101%` of a captured payment.",
+      "expectedResult": "`422` with code `refund_exceeds_capture`; the ledger is unchanged."
+    },
+    {
+      "id": "TC-5",
+      "title": "Saved payment methods are listed at checkout",
+      "category": "checkout",
+      "priority": "medium",
+      "expectedResult": "Every active saved method is offered; expired cards are hidden.",
+      "task": { "document": "KANBAN", "id": "TASK-3" }
+    }
+  ],
+  "view": {
+    "cardFields": ["category", "priority", "environment"]
+  }
+}

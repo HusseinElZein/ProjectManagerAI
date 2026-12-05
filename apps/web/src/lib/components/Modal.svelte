@@ -1,0 +1,67 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
+
+  let {
+    title,
+    onClose,
+    width = 'max-w-2xl',
+    children,
+    footer,
+  }: { title: string; onClose: () => void; width?: string; children?: Snippet; footer?: Snippet } = $props();
+
+  let dialog: HTMLDialogElement | undefined = $state();
+
+  // A native modal dialog traps focus, makes the rest inert and closes on Escape.
+  onMount(() => {
+    dialog?.showModal();
+    return () => {
+      try {
+        dialog?.close();
+      } catch {
+        // Already detached.
+      }
+    };
+  });
+</script>
+
+<dialog
+  bind:this={dialog}
+  class="pm-dialog {width} max-h-[88vh] w-[calc(100vw-2rem)] rounded-2xl p-0 text-ink"
+  aria-label={title}
+  onclose={() => onClose()}
+>
+  <div class="flex max-h-[88vh] flex-col">
+    <header class="flex items-center justify-between gap-4 border-b px-5 py-3.5">
+      <h2 class="truncate text-[15px] font-semibold tracking-tight">{title}</h2>
+      <button class="btn btn-ghost px-2" type="button" onclick={() => dialog?.close()} aria-label="Close dialog">
+        <Icon name="x" />
+      </button>
+    </header>
+    <div class="min-h-0 overflow-y-auto px-5 py-5">
+      {@render children?.()}
+    </div>
+    {#if footer}
+      <footer class="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
+        {@render footer()}
+      </footer>
+    {/if}
+  </div>
+</dialog>
+
+<style>
+  .pm-dialog[open] {
+    animation: pm-dialog-in 0.16s ease-out;
+  }
+  @keyframes pm-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

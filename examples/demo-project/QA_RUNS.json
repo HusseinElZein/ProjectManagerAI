@@ -1,0 +1,71 @@
+{
+  "enums": {
+    "status": [
+      { "value": "passed", "label": "Passed", "color": "emerald", "semantic": "passed" },
+      { "value": "failed", "label": "Failed", "color": "rose", "semantic": "failed" },
+      { "value": "blocked", "label": "Blocked", "color": "orange", "description": "Could not be executed", "semantic": "blocked" },
+      { "value": "skipped", "label": "Skipped", "color": "gray" }
+    ]
+  },
+  "fields": {
+    "timestamp": { "type": "date", "label": "Timestamp", "required": true },
+    "status": { "type": "enum", "enum": "status", "label": "Status", "required": true },
+    "actualResult": { "type": "text", "markdown": true, "label": "Actual result" },
+    "errors": { "type": "text", "markdown": true, "label": "Errors" },
+    "notes": { "type": "text", "markdown": true, "label": "Notes" },
+    "environment": { "type": "text", "label": "Environment" },
+    "testCase": { "type": "reference", "document": "TEST_CASES", "label": "Test case" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "RUN-1",
+      "title": "Card payment happy path",
+      "timestamp": "2026-12-04T09:12:00Z",
+      "status": "passed",
+      "environment": "staging · commit 4f2c91a",
+      "testCase": { "document": "TEST_CASES", "id": "TC-1" },
+      "actualResult": "Order `ord_8812` is paid; receipt email queued after 0.8s."
+    },
+    {
+      "id": "RUN-2",
+      "title": "Declined card",
+      "timestamp": "2026-12-04T09:20:00Z",
+      "status": "failed",
+      "environment": "staging · commit 4f2c91a",
+      "testCase": { "document": "TEST_CASES", "id": "TC-2" },
+      "errors": "Item is still in the cart after the decline.\n\n```\nexpected cart.items.length 0, got 1\n```",
+      "notes": "Tracked as QA-1, fixed by TASK-4."
+    },
+    {
+      "id": "RUN-3",
+      "title": "Over-refund is rejected",
+      "timestamp": "2026-12-04T10:02:00Z",
+      "status": "passed",
+      "environment": "staging · commit 4f2c91a",
+      "testCase": { "document": "TEST_CASES", "id": "TC-4" },
+      "actualResult": "`422 refund_exceeds_capture` as expected."
+    },
+    {
+      "id": "RUN-4",
+      "title": "Idempotent retry",
+      "timestamp": "2026-12-04T11:40:00Z",
+      "status": "failed",
+      "environment": "local · branch feat/idempotency",
+      "testCase": { "document": "TEST_CASES", "id": "TC-3" },
+      "errors": "The third request created intent `int_5531` instead of replaying `int_5527`."
+    },
+    {
+      "id": "RUN-5",
+      "title": "Saved payment methods",
+      "timestamp": "2026-12-03T16:30:00Z",
+      "status": "blocked",
+      "environment": "staging",
+      "testCase": { "document": "TEST_CASES", "id": "TC-5" },
+      "notes": "Feature branch not deployed yet."
+    }
+  ],
+  "view": {
+    "cardFields": ["status", "testCase", "task"]
+  }
+}

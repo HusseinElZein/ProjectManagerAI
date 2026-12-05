@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+@import 'katex/dist/katex.min.css';
+
+/* A single near-black theme built on neutral grays. */
+@theme {
+  --font-sans: 'Inter', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI Variable', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
+  --color-surface: #0b0b0c;
+  --color-surface-2: #131316;
+  --color-surface-3: #1b1b1f;
+  --color-ink: #ededed;
+  --color-muted: #8a8a93;
+  --color-line: #222226;
+
+  --color-accent: #ededed;
+  --color-accent-soft: #232327;
+  --color-accent-ink: #f5f5f5;
+
+  --color-danger: #f87171;
+  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-warn: #fbbf24;
+  --color-warn-soft: rgb(251 191 36 / 0.1);
+  --color-ok: #4ade80;
+  --color-ok-soft: rgb(74 222 128 / 0.12);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-surface text-ink font-sans antialiased;
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+:focus-visible {
+  outline: 2px solid #d4d4d8;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgb(255 255 255 / 0.18);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a30 transparent;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-lg bg-neutral-800 px-3 py-1.5 text-sm font-medium text-neutral-200 transition duration-100 hover:bg-neutral-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply bg-neutral-100 text-black hover:bg-white;
+  }
+  .btn-danger {
+    @apply bg-transparent text-red-400 hover:bg-red-500/10;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100;
+  }
+  .input {
+    @apply w-full rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 text-sm text-neutral-100 transition-colors placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none disabled:opacity-40;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-neutral-400;
+  }
+  .card {
+    @apply rounded-2xl border border-neutral-800/80 bg-surface-2;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium;
+  }
+  select.input {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8a93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    padding-right: 2rem;
+  }
+}
+
+/* Native modal dialogs */
+dialog.pm-dialog {
+  /* Tailwind's preflight resets margin; dialogs center themselves with `auto`. */
+  margin: auto;
+  border: 1px solid #26262b;
+  background: #141417;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.02) inset;
+}
+dialog.pm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(4px);
+}
+dialog.pm-dialog > div > header {
+  border-bottom-color: #1e1e22;
+}
+dialog.pm-dialog > div > footer {
+  border-top-color: #1e1e22;
+}
+
+/* Enum colors are data, so they map to a fixed palette of "tone" classes. */
+.tone {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  border-color: var(--tone-line);
+}
+.tone-slate { --tone-bg: oklch(24% 0.01 255); --tone-fg: oklch(84% 0.02 255); --tone-line: oklch(36% 0.02 255); }
+.tone-gray { --tone-bg: oklch(24% 0.005 260); --tone-fg: oklch(84% 0.005 260); --tone-line: oklch(36% 0.005 260); }
+.tone-zinc { --tone-bg: oklch(24% 0.005 270); --tone-fg: oklch(84% 0.005 270); --tone-line: oklch(36% 0.005 270); }
+.tone-neutral { --tone-bg: oklch(24% 0 0); --tone-fg: oklch(84% 0 0); --tone-line: oklch(36% 0 0); }
+.tone-stone { --tone-bg: oklch(24% 0.01 80); --tone-fg: oklch(84% 0.02 80); --tone-line: oklch(36% 0.02 80); }
+.tone-red { --tone-bg: oklch(21% 0.07 25); --tone-fg: oklch(82% 0.12 25); --tone-line: oklch(40% 0.12 25); }
+.tone-orange { --tone-bg: oklch(21% 0.06 55); --tone-fg: oklch(84% 0.12 65); --tone-line: oklch(40% 0.11 60); }
+.tone-amber { --tone-bg: oklch(22% 0.05 80); --tone-fg: oklch(87% 0.12 85); --tone-line: oklch(42% 0.10 80); }
+.tone-yellow { --tone-bg: oklch(23% 0.05 95); --tone-fg: oklch(90% 0.12 95); --tone-line: oklch(44% 0.11 95); }
+.tone-lime { --tone-bg: oklch(22% 0.05 125); --tone-fg: oklch(88% 0.13 130); --tone-line: oklch(42% 0.12 125); }
+.tone-green { --tone-bg: oklch(21% 0.05 150); --tone-fg: oklch(86% 0.14 150); --tone-line: oklch(40% 0.12 150); }
+.tone-emerald { --tone-bg: oklch(21% 0.04 160); --tone-fg: oklch(86% 0.13 160); --tone-line: oklch(40% 0.11 160); }
+.tone-teal { --tone-bg: oklch(21% 0.04 175); --tone-fg: oklch(85% 0.10 175); --tone-line: oklch(40% 0.08 175); }
+.tone-cyan { --tone-bg: oklch(22% 0.04 195); --tone-fg: oklch(86% 0.10 210); --tone-line: oklch(42% 0.08 195); }
+.tone-sky { --tone-bg: oklch(21% 0.04 235); --tone-fg: oklch(85% 0.10 240); --tone-line: oklch(40% 0.08 235); }
+.tone-blue { --tone-bg: oklch(21% 0.05 255); --tone-fg: oklch(84% 0.10 255); --tone-line: oklch(40% 0.09 255); }
+.tone-indigo { --tone-bg: oklch(21% 0.05 275); --tone-fg: oklch(84% 0.10 275); --tone-line: oklch(40% 0.09 275); }
+.tone-violet { --tone-bg: oklch(21% 0.05 300); --tone-fg: oklch(84% 0.12 295); --tone-line: oklch(40% 0.10 300); }
+.tone-purple { --tone-bg: oklch(21% 0.05 310); --tone-fg: oklch(84% 0.12 310); --tone-line: oklch(40% 0.10 310); }
+.tone-fuchsia { --tone-bg: oklch(21% 0.05 320); --tone-fg: oklch(84% 0.12 320); --tone-line: oklch(40% 0.10 320); }
+.tone-pink { --tone-bg: oklch(21% 0.05 350); --tone-fg: oklch(84% 0.11 350); --tone-line: oklch(40% 0.10 350); }
+.tone-rose { --tone-bg: oklch(21% 0.05 10); --tone-fg: oklch(84% 0.11 15); --tone-line: oklch(40% 0.10 10); }
+
+/* Rendered Markdown */
+.md {
+  @apply break-words text-sm leading-relaxed;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  @apply mb-2 mt-6 font-semibold tracking-tight text-neutral-100;
+}
+.md h1 { font-size: 1.5rem; }
+.md h2 { font-size: 1.2rem; }
+.md h3 { font-size: 1.02rem; }
+.md p { margin: 0.5rem 0; }
+.md ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+.md ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+.md ul:has(> li > input[type='checkbox']) { list-style: none; padding-left: 0.25rem; }
+.md li { margin: 0.15rem 0; }
+.md li > input[type='checkbox'] { margin-right: 0.4rem; accent-color: #d4d4d8; }
+.md a { color: var(--color-ink); text-decoration: underline; text-decoration-color: #52525b; text-underline-offset: 3px; }
+.md a:hover { text-decoration-color: var(--color-ink); }
+.md code:not(.language-mermaid) { @apply rounded-md bg-neutral-800 px-1 py-0.5 font-mono text-[0.85em] text-neutral-200; }
+.md pre { @apply my-3 overflow-x-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-3.5 font-mono text-xs leading-relaxed; }
+.md pre code:not(.language-mermaid) { background: none; padding: 0; }
+.md pre code.language-mermaid { display: none; }
+.md table { @apply my-3 w-full border-collapse text-sm; display: block; overflow-x: auto; }
+.md th,
+.md td { @apply border border-neutral-800/80 px-3 py-1.5 text-left align-top; }
+.md th { @apply bg-neutral-800/60 font-medium text-neutral-200; }
+.md blockquote { @apply my-3 border-l-2 border-neutral-700 pl-3 text-muted; }
+.md img { max-width: 100%; height: auto; border-radius: 10px; margin: 0.5rem 0; }
+.md hr { @apply my-5 border-neutral-800; }
+.md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+.md .mermaid-frame { @apply my-3 flex justify-center overflow-x-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4; }
+.md .mermaid-frame svg { max-width: 100%; height: auto; }
+.md .mermaid-error { @apply my-3 rounded-xl border border-warn/30 bg-warn-soft px-3.5 py-2.5 font-mono text-xs text-warn; white-space: pre-wrap; }
+
+.md .callout { @apply my-3 rounded-xl border border-neutral-800/80 bg-neutral-800/30 px-4 py-3; border-left-width: 3px; border-left-color: #a1a1aa; }
+.md .callout p { margin: 0.25rem 0; }
+.md .callout-title { @apply m-0 font-semibold; }
+.md .callout blockquote { border: 0; margin: 0; padding: 0; color: inherit; }
+.md .callout-note, .md .callout-info, .md .callout-tip { border-left-color: #a1a1aa; }
+.md .callout-warning { border-left-color: #fbbf24; }
+.md .callout-danger, .md .callout-error, .md .callout-fail, .md .callout-bug { border-left-color: #f87171; }
+.md .callout-success, .md .callout-check, .md .callout-done { border-left-color: #4ade80; }
+.md .callout-quote, .md .callout-cite { border-left-color: #71717a; }
+.md .callout[data-fold] > .callout-title::before { content: '▸ '; }
+.md .callout[data-fold='-'] > blockquote { display: none; }

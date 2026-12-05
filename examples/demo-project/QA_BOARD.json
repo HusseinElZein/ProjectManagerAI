@@ -1,0 +1,96 @@
+{
+  "enums": {
+    "status": [
+      { "value": "reported", "label": "Reported", "color": "rose", "semantic": "active" },
+      { "value": "investigating", "label": "Investigating", "color": "amber", "semantic": "active" },
+      { "value": "waiting", "label": "Waiting for information", "color": "orange", "description": "Cannot proceed until a customer or another team answers", "semantic": "blocked" },
+      { "value": "fix-ready", "label": "Fix ready for test", "color": "sky", "semantic": "active" },
+      { "value": "verified", "label": "Verified", "color": "emerald", "semantic": "completed" },
+      { "value": "wont-fix", "label": "Won't fix", "color": "gray", "semantic": "completed" }
+    ],
+    "severity": [
+      { "value": "s1", "label": "S1 · Critical", "color": "rose", "description": "Paying customers cannot complete a purchase" },
+      { "value": "s2", "label": "S2 · Major", "color": "orange" },
+      { "value": "s3", "label": "S3 · Minor", "color": "sky" },
+      { "value": "s4", "label": "S4 · Cosmetic", "color": "gray" }
+    ],
+    "kind": [
+      { "value": "defect", "label": "Defect", "color": "red" },
+      { "value": "regression", "label": "Regression", "color": "violet" },
+      { "value": "risk", "label": "Risk", "color": "yellow" },
+      { "value": "question", "label": "Question", "color": "cyan" }
+    ],
+    "priority": [
+      { "value": "low", "label": "Low", "color": "slate" },
+      { "value": "medium", "label": "Medium", "color": "sky" },
+      { "value": "high", "label": "High", "color": "amber" },
+      { "value": "urgent", "label": "Urgent", "color": "rose" }
+    ]
+  },
+  "fields": {
+    "status": { "type": "enum", "enum": "status", "label": "Status" },
+    "severity": { "type": "enum", "enum": "severity", "label": "Severity" },
+    "kind": { "type": "enum", "enum": "kind", "label": "Kind" },
+    "priority": { "type": "enum", "enum": "priority", "label": "Priority", "description": "Shared with the task board and the test catalog" },
+    "summary": { "type": "text", "markdown": true, "label": "Summary" },
+    "testCase": { "type": "reference", "document": "TEST_CASES", "label": "Test case" },
+    "run": { "type": "reference", "document": "QA_RUNS", "label": "Found in run" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Fix task" }
+  },
+  "items": [
+    {
+      "id": "QA-1",
+      "title": "Cart keeps a declined item after authorization fails",
+      "status": "fix-ready",
+      "severity": "s1",
+      "kind": "defect",
+      "priority": "high",
+      "summary": "After a **declined** authorization the cart still shows the item as payable.\n\n- Steps: add item → pay with `4000 0000 0000 0002` → return to cart\n- Expected: item removed and a message shown",
+      "testCase": { "document": "TEST_CASES", "id": "TC-2" },
+      "run": { "document": "QA_RUNS", "id": "RUN-2" },
+      "task": { "document": "KANBAN", "id": "TASK-4" }
+    },
+    {
+      "id": "QA-2",
+      "title": "Webhook retries stop after the third attempt",
+      "status": "waiting",
+      "severity": "s2",
+      "kind": "defect",
+      "priority": "high",
+      "summary": "Provider says retries continue for 24h. We stop after three attempts."
+    },
+    {
+      "id": "QA-3",
+      "title": "Refund button has no focus outline in dark mode",
+      "status": "reported",
+      "severity": "s4",
+      "kind": "defect",
+      "priority": "low",
+      "summary": "Keyboard users cannot see which control is active."
+    },
+    {
+      "id": "QA-4",
+      "title": "Idempotent retry returns a different intent id",
+      "status": "investigating",
+      "severity": "s2",
+      "kind": "regression",
+      "priority": "urgent",
+      "testCase": { "document": "TEST_CASES", "id": "TC-3" },
+      "run": { "document": "QA_RUNS", "id": "RUN-4" }
+    },
+    {
+      "id": "QA-5",
+      "title": "Ledger export slows down sharply in December",
+      "status": "verified",
+      "severity": "s3",
+      "kind": "risk",
+      "priority": "medium",
+      "summary": "Verified against the partitioned table.",
+      "task": { "document": "KANBAN", "id": "TASK-5" }
+    }
+  ],
+  "view": {
+    "groupBy": "status",
+    "cardFields": ["severity", "kind", "priority", "testCase", "task"]
+  }
+}

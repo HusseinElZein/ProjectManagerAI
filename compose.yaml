@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    image: project-manager:local
+    restart: unless-stopped
+    ports:
+      # Bound to loopback: the app reads and writes files, so it should not be exposed to the network.
+      # Override with `PORT=3000 docker compose up` to use another port.
+      - "127.0.0.1:${PORT:-8090}:${PORT:-8090}"
+    environment:
+      PORT: ${PORT:-8090}
+      # Add names here if you reach the app through a reverse proxy or from another machine.
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      # Docker Desktop on Windows and macOS does not pass file changes from the host into the
+      # container, so the files are polled. Set to 0 on Linux, where change events work.
+      WATCH_POLL_MS: ${WATCH_POLL_MS:-1000}
+    volumes:
+      # Put the repositories you want to manage inside this folder; link them as /projects/<name>.
+      - ${PMAI_PROJECTS:-./projects}:/projects
+      # Remembers which folders were linked. No database.
+      - prefs:/data
+
+volumes:
+  prefs:

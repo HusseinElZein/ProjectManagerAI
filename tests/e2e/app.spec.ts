@@ -1,0 +1,159 @@
+import { expect, test, type Page } from '@playwright/test';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+/**
+ * Drives the Dockerized app the way a person does. The linked folder is
+ * `.e2e-projects/sample` on the host and `/projects/sample` inside the container;
+ * tests read the files on disk to prove the files are what the UI writes.
+ */
+const hostDir = path.resolve('.e2e-projects', 'sample');
+const containerPath = '/projects/sample';
+const projectDir = path.join(hostDir, 'ProjectManagerAi');
+const file = (name: string) => path.join(projectDir, name);
+
+async function readJson(name: string): Promise<Record<string, any>> {
+  return JSON.parse(await fs.readFile(file(name), 'utf8')) as Record<string, any>;
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test('linking a folder opens it and the folder is remembered after a reload', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Link a folder to get started' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Projects' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Projects' });
+  await expect(dialog).toBeVisible();
+  // Dialogs are centered once their opening animation has settled.
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const box = (await dialog.boundingBox())!;
+      return Math.max(Math.abs(box.x + box.width / 2 - viewport.width / 2), Math.abs(box.y + box.height / 2 - viewport.height / 2));
+    })
+    .toBeLessThan(4);
+
+  await dialog.getByRole('textbox', { name: 'Link a folder' }).fill(containerPath);
+  await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/p\/sample\/overview$/);
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Project' })).toHaveValue('sample');
+  await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible();
+  await expect(page.getByText('has errors')).toHaveCount(0);
+
+  // Linking only reads: the project folder still holds exactly the six project files.
+  expect((await fs.readdir(projectDir)).sort()).toEqual(['AI_ARCHITECTURE_MAP.md', 'KANBAN.json', 'QA_BOARD.json', 'QA_RUNS.json', 'TECHNICAL_REPORT.md', 'TEST_CASES.json']);
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/p\/sample\/overview$/);
+  await expect(page.getByRole('combobox', { name: 'Project' })).toHaveValue('sample');
+});
+
+// Every test after the first gets a fresh page, so they open the project by URL.
+test('a task created on the board is written to KANBAN.json', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  await expect(page.getByRole('button', { name: 'New task' })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'New task' }).click();
+  const editor = page.getByRole('dialog', { name: /New item/ });
+  await expect(editor).toBeVisible();
+  await editor.getByLabel(/^ID/).fill('TASK-E2E');
+  await editor.getByLabel(/^Title/).fill('Written by the end-to-end test');
+  await editor.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(editor).toBeHidden();
+
+  await expect(page.getByRole('button', { name: 'TASK-E2E: Written by the end-to-end test' })).toBeVisible();
+  const kanban = await readJson('KANBAN.json');
+  expect(kanban.items.find((item: any) => item.id === 'TASK-E2E')?.title).toBe('Written by the end-to-end test');
+});
+
+test('editing a task changes the file', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  await page.getByRole('button', { name: 'Open TASK-E2E' }).click({ force: true });
+  const editor = page.getByRole('dialog', { name: 'Edit TASK-E2E' });
+  await editor.getByLabel(/^Title/).fill('Renamed by the test');
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByRole('button', { name: 'TASK-E2E: Renamed by the test' })).toBeVisible();
+  const kanban = await readJson('KANBAN.json');
+  expect(kanban.items.find((item: any) => item.id === 'TASK-E2E')?.title).toBe('Renamed by the test');
+});
+
+test('a change made outside the app appears without a reload', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  await expect(page.getByRole('button', { name: 'TASK-E2E: Renamed by the test' })).toBeVisible();
+
+  const kanban = await readJson('KANBAN.json');
+  kanban.items.find((item: any) => item.id === 'TASK-E2E').title = 'Changed on disk behind the app';
+  await fs.writeFile(file('KANBAN.json'), `${JSON.stringify(kanban, null, 2)}\n`);
+
+  await expect(page.getByRole('button', { name: 'TASK-E2E: Changed on disk behind the app' })).toBeVisible({ timeout: 20_000 });
+});
+
+test('a file that becomes invalid is reported, keeps the last valid view and recovers', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  const card = page.getByRole('button', { name: 'TASK-E2E: Changed on disk behind the app' });
+  await expect(card).toBeVisible();
+
+  const valid = await fs.readFile(file('KANBAN.json'), 'utf8');
+  await fs.writeFile(file('KANBAN.json'), '{ "version": 1, "items": "not a list" }');
+  const banner = page.getByRole('alert').filter({ hasText: 'KANBAN.json is not in the project file format' });
+  await expect(banner).toBeVisible({ timeout: 20_000 });
+  // The last valid version stays on screen while the file is broken.
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeDisabled();
+
+  await fs.writeFile(file('KANBAN.json'), valid);
+  await expect(banner).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'New task' })).toBeEnabled();
+});
+
+test('the Markdown editor saves the source and renders it in read mode', async ({ page }) => {
+  await page.goto('/#/p/sample/report');
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const source = page.getByLabel('TECHNICAL_REPORT Markdown source');
+  const marker = `## Added by the test ${Date.now()}`;
+  await source.fill(`${(await source.inputValue()).trimEnd()}\n\n${marker}\n`);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  expect(await fs.readFile(file('TECHNICAL_REPORT.md'), 'utf8')).toContain(marker);
+
+  await page.getByRole('button', { name: 'Read', exact: true }).click();
+  await expect(page.getByRole('heading', { name: marker.replace('## ', '') })).toBeVisible();
+});
+
+test('the schema dialog opens and closes', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  await page.getByRole('button', { name: 'Schema' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Fields and board settings' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('tab', { name: 'Columns & lists' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('removing a project forgets the folder and leaves its files alone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Projects' });
+  await expect(dialog.getByText(containerPath)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove sample from the list' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Remove sample?' });
+  await confirm.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog.getByText('No projects linked yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Link a folder to get started' })).toBeVisible();
+
+  expect((await fs.readdir(projectDir)).sort()).toEqual(['AI_ARCHITECTURE_MAP.md', 'KANBAN.json', 'QA_BOARD.json', 'QA_RUNS.json', 'TECHNICAL_REPORT.md', 'TEST_CASES.json']);
+  const kanban = await readJson('KANBAN.json');
+  expect(kanban.items.some((item: any) => item.id === 'TASK-E2E')).toBe(true);
+});
+
+test('an unknown project in the URL falls back to the start screen', async ({ page }) => {
+  await page.goto('/#/p/does-not-exist/kanban');
+  await expect(page.getByRole('heading', { name: 'Link a folder to get started' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/p?\/?$/);
+});

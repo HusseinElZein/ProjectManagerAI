@@ -1,0 +1,36 @@
+{
+  "name": "project-manager-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first project management layer over plain files in Git repositories.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "npm run build -w @pm/core && npm run build -w @pm/server && npm run build -w @pm/web",
+    "typecheck": "tsc -p packages/core && tsc -p apps/server && svelte-check --workspace apps/web --tsconfig tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "node scripts/dev.mjs",
+    "start": "node apps/server/dist/main.js",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.0.0",
+    "svelte-check": "^4.7.9",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "katex": "^0.19.1"
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "enums": {
+    "status": [
+      { "value": "inbox", "label": "Inbox", "color": "slate", "semantic": "active", "description": "Not yet triaged" },
+      { "value": "ready", "label": "Ready", "color": "sky", "semantic": "active" },
+      { "value": "building", "label": "Being built", "color": "blue", "semantic": "active" },
+      { "value": "external", "label": "Waiting for supplier", "color": "amber", "description": "Blocked on something outside this repository", "semantic": "blocked" },
+      { "value": "review", "label": "In review", "color": "violet", "semantic": "active" },
+      { "value": "shipped", "label": "Shipped", "color": "emerald", "semantic": "completed" }
+    ],
+    "size": [
+      { "value": "s", "label": "S", "color": "lime" },
+      { "value": "m", "label": "M", "color": "yellow" },
+      { "value": "l", "label": "L", "color": "orange" }
+    ],
+    "area": [
+      { "value": "api", "label": "API", "color": "indigo" },
+      { "value": "ui", "label": "UI", "color": "fuchsia" },
+      { "value": "data", "label": "Data", "color": "teal" },
+      { "value": "docs", "label": "Docs", "color": "gray" }
+    ]
+  },
+  "fields": {
+    "status": { "type": "enum", "enum": "status", "label": "Status" },
+    "priority": { "type": "enum", "enum": "QA_BOARD.json#priority", "label": "Priority" },
+    "size": { "type": "enum", "enum": "size", "label": "Size" },
+    "area": { "type": "enum", "enum": "area", "label": "Area" },
+    "description": { "type": "text", "markdown": true, "label": "Description" },
+    "estimate": { "type": "number", "label": "Estimate (days)" },
+    "due": { "type": "date", "label": "Due" },
+    "qa": { "type": "reference", "document": "QA_BOARD", "label": "QA item" }
+  },
+  "items": [
+    {
+      "id": "TASK-1",
+      "title": "Add idempotency keys to payment intent creation",
+      "status": "building",
+      "priority": "high",
+      "size": "m",
+      "area": "api",
+      "estimate": 3,
+      "due": "2026-12-11",
+      "description": "Accept an `Idempotency-Key` header and replay the stored response for repeated keys.\n\n```mermaid\nsequenceDiagram\n  participant C as Client\n  participant A as API\n  participant S as Store\n  C->>A: POST /intents (key)\n  A->>S: get(key)\n  alt seen before\n    S-->>A: stored response\n    A-->>C: 200 (replayed)\n  else new\n    A->>S: put(key, response)\n    A-->>C: 201\n  end\n```"
+    },
+    {
+      "id": "TASK-2",
+      "title": "Retry webhook delivery with backoff",
+      "status": "external",
+      "priority": "high",
+      "size": "s",
+      "area": "api",
+      "description": "Needs confirmation of the provider's retry limits before the schedule can be fixed.",
+      "qa": { "document": "QA_BOARD", "id": "QA-2" }
+    },
+    {
+      "id": "TASK-3",
+      "title": "Show saved payment methods at checkout",
+      "status": "review",
+      "priority": "medium",
+      "size": "l",
+      "area": "ui",
+      "estimate": 5,
+      "description": "Cards, wallet buttons and a **remember this device** option."
+    },
+    {
+      "id": "TASK-4",
+      "title": "Fix stale cart after a failed authorization",
+      "status": "ready",
+      "priority": "high",
+      "size": "s",
+      "area": "ui",
+      "qa": { "document": "QA_BOARD", "id": "QA-1" }
+    },
+    {
+      "id": "TASK-5",
+      "title": "Partition the ledger table by month",
+      "status": "inbox",
+      "priority": "low",
+      "size": "l",
+      "area": "data",
+      "description": "Only worth doing once the table passes ~50M rows."
+    },
+    {
+      "id": "TASK-6",
+      "title": "Publish the API changelog for v2",
+      "status": "shipped",
+      "priority": "medium",
+      "size": "s",
+      "area": "docs"
+    },
+    {
+      "id": "TASK-7",
+      "title": "Decide the scope of multi-currency support",
+      "priority": "medium",
+      "area": "api",
+      "description": "Has no status yet: triage first."
+    }
+  ],
+  "view": {
+    "groupBy": "status",
+    "cardFields": ["priority", "size", "area", "qa"]
+  }
+}
