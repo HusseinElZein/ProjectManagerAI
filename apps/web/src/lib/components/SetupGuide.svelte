@@ -348,9 +348,7 @@ AI_ARCHITECTURE_MAP.md and TECHNICAL_REPORT.md — ordinary Markdown. Use headin
 
 CREATE THE PROJECT-MANAGER SKILLS
 
-So that every future coding session in this repo works through these boards, create these two skill files with EXACTLY this content:
-
-File ProjectManagerAi/skills/pm-boards.md:
+So that every future coding session in this repo works through these boards, create these two skill files in the format and location your coding agent uses for skills — NOT inside the ProjectManagerAi folder. For Claude Code that is .claude/skills/<name>/SKILL.md; for Cursor .cursor/rules/<name>.mdc; for other agents use their skills/rules location, or skills/<name>.md in the repository root. The content is the same either way:
 
 ---
 name: pm-boards
@@ -393,7 +391,7 @@ Keeping the boards true:
 
 Related: updating the boards after work — use the pm-boards-update skill.
 
-File ProjectManagerAi/skills/pm-boards-update.md:
+Second skill file, same location convention (pm-boards-update):
 
 ---
 name: pm-boards-update
@@ -432,7 +430,7 @@ Updating the boards (every change, with or without a run):
 
 WIRE THE SKILLS INTO EVERY SESSION
 
-Register the two skills so coding agents actually load them: add a section "Project boards" to the repo's agent instruction files that exist — AGENTS.md, CLAUDE.md, .cursor/rules, .github/copilot-instructions.md (create AGENTS.md if none exist) — saying: "At the start of every task read ProjectManagerAi/skills/pm-boards.md and follow it. After any test run, fix, decision or status change read and follow ProjectManagerAi/skills/pm-boards-update.md."
+Register the two skills so coding agents actually load them: add a section "Project boards" to the repo's agent instruction files that exist — AGENTS.md, CLAUDE.md, .cursor/rules, .github/copilot-instructions.md (create AGENTS.md if none exist) — saying: "At the start of every task read the pm-boards skill and follow it. After any test run, fix, decision or status change read and follow the pm-boards-update skill."
 
 VERIFY BEFORE FINISHING
 
@@ -440,8 +438,8 @@ VERIFY BEFORE FINISHING
 - Every enum value used by an item is declared in that file's (or the referenced file's) enums.
 - Every reference points to an existing item id in the target file.
 - Every required field is present on every item.
-- The six files and the two skill files are inside the ProjectManagerAi folder.
-- Commit the repository with the new ProjectManagerAi folder.`;
+- The six files are inside the ProjectManagerAi folder, and the two skill files are in the agent's own skills location.
+- Commit the repository.`;
 
   let copied = $state<string | null>(null);
 

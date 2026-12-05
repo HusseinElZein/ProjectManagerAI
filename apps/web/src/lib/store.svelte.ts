@@ -3,7 +3,7 @@
  * reconnecting clients receive a fresh snapshot on connect.
  */
 import { DOCUMENT_FILES, type DocumentKind, type JsonDocument, type JsonDocumentKind } from '@pm/core';
-import { api, errorMessage } from './api.js';
+import { ApiError, api, errorMessage } from './api.js';
 import { notifyError } from './toasts.svelte.js';
 import type { DocumentState, ProjectInfo, ProjectPreferences, ProjectSnapshot, WriteResult } from './types.js';
 
@@ -151,7 +151,12 @@ class ProjectStore {
       for (const failure of result.failed) notifyError(`${DOCUMENT_FILES[failure.document as DocumentKind]} could not be written: ${failure.error}`);
       return result;
     } catch (error) {
-      notifyError(errorMessage(error));
+      // Surface the first validation issue so a rejected write is never a mystery.
+      const issue =
+        error instanceof ApiError && error.details && typeof error.details === 'object' && 'issues' in error.details
+          ? (error.details as { issues?: Array<{ message: string }> }).issues?.[0]?.message
+          : undefined;
+      notifyError(issue ? `${errorMessage(error)} First problem: ${issue}.` : errorMessage(error));
       return null;
     }
   }

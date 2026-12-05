@@ -1,3 +1,18 @@
+<script module>
+  // One page lock per open overlay: dialogs stack (Projects → Setup guide → Confirm),
+  // so the document unlocks only when the last one closes.
+  let overlayCount = 0;
+
+  function lockPage(): () => void {
+    if (overlayCount === 0) document.documentElement.style.overflow = 'hidden';
+    overlayCount += 1;
+    return () => {
+      overlayCount -= 1;
+      if (overlayCount === 0) document.documentElement.style.overflow = '';
+    };
+  }
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
@@ -13,10 +28,13 @@
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  // A native modal dialog traps focus, makes the rest inert and closes on Escape.
+  // A native modal dialog traps focus and makes the rest inert; it does not stop
+  // the wheel from scrolling the page behind it, so the page is locked here.
   onMount(() => {
     dialog?.showModal();
+    const unlock = lockPage();
     return () => {
+      unlock();
       try {
         dialog?.close();
       } catch {

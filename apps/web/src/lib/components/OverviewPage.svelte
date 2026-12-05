@@ -152,13 +152,6 @@
     {:else}
       <p class="mt-1 text-xs text-muted">No grouping configured, so only a total is shown.</p>
     {/if}
-    <p class="mt-2 text-xs text-muted">
-      {#if board.completed !== null}<span title="Items in values marked “completed”">{SEMANTIC_GLYPH.completed} {board.completed} {SEMANTIC_LABEL.completed.toLowerCase()}</span> · {/if}
-      {#if board.blocked !== null}<span title="Items in values marked “blocked”">{SEMANTIC_GLYPH.blocked} {board.blocked} blocked</span> · {/if}
-      {#if board.passed !== null}<span>{SEMANTIC_GLYPH.passed} {board.passed} passed</span> · {/if}
-      {#if board.failed !== null}<span>{SEMANTIC_GLYPH.failed} {board.failed} failed</span> · {/if}
-      <span>based on the meanings your enum values declare</span>
-    </p>
   </section>
 {/snippet}
 

@@ -6,26 +6,26 @@
   import { store } from '../store.svelte.js';
   import { orderingOperations } from '../board-ops.js';
   import { SEMANTIC_GLYPH, fieldLabel, toneClass } from '../format.js';
-  import type { Selection } from '../selection.svelte.js';
   import EnumBadge from './EnumBadge.svelte';
   import FieldValue from './FieldValue.svelte';
   import Icon from './Icon.svelte';
 
   let {
     kind,
-    selection,
     onCreate,
     onCreateIn,
     onOpen,
+    onEdit,
     onConfigure,
     filter = null,
   }: {
     kind: JsonDocumentKind;
-    selection: Selection;
     onCreate: () => void;
     /** Create an item that starts in the given column. */
     onCreateIn: (value: string) => void;
     onOpen: (id: string) => void;
+    /** Open the item straight into its edit form. */
+    onEdit: (id: string) => void;
     onConfigure: () => void;
     /** Show only items with this field value (used by the QA board's filters). */
     filter?: { field: string; value: string } | null;
@@ -71,7 +71,6 @@
       : [],
   );
 
-  const orderedIds = $derived([...columns.flatMap((column) => column.ids), ...unassigned.map((item) => item.id)]);
 
   const cardFields = $derived.by(() => {
     const fields = doc?.fields ?? {};
@@ -113,19 +112,30 @@
     return attachment;
   }
 
-  function handleKey(event: KeyboardEvent, id: string) {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      onOpen(id);
-    } else if (event.key === ' ') {
-      event.preventDefault();
-      selection.toggle(id);
-    }
+  /**
+   * The board is wider than the screen. Track the scroll position so the edge
+   * fades and arrow buttons appear only when there is more to see that way.
+   */
+  let boardScroller: HTMLElement | undefined = $state();
+  let boardAtStart = $state(true);
+  let boardAtEnd = $state(false);
+
+  function updateBoardEnds(): void {
+    if (!boardScroller) return;
+    boardAtStart = boardScroller.scrollLeft <= 4;
+    boardAtEnd = boardScroller.scrollLeft + boardScroller.clientWidth >= boardScroller.scrollWidth - 4;
+  }
+
+  function scrollBoard(pages: number): void {
+    boardScroller?.scrollBy({ left: pages * Math.max((boardScroller?.clientWidth ?? 600) - 120, 300), behavior: 'smooth' });
   }
 
   $effect(() => {
-    selection.retain(allIds);
+    // Re-check when the columns change: adding or removing columns moves the ends.
+    void columns;
+    if (boardScroller) updateBoardEnds();
   });
+
 </script>
 
 {#if !doc}
@@ -145,7 +155,7 @@
     </div>
     <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="All items">
       {#each visible as item (item.id)}
-        <li class="card p-3 transition-colors duration-100 hover:border-accent/50 {selection.has(item.id) ? 'border-accent bg-accent-soft/60' : ''}" animate:flip={{ duration: 180 }}>
+        <li class="card p-3 transition-colors duration-100 hover:border-accent/50" animate:flip={{ duration: 180 }}>
           {@render cardContent(item)}
         </li>
       {/each}
@@ -154,7 +164,37 @@
   </div>
 {:else}
   <div class="space-y-3">
-    <div class="scroll-x -mb-2 flex gap-3 overflow-x-auto pb-3" role="list" aria-label="Board columns">
+    <div class="relative">
+      <!-- Edge fades and arrow buttons: the board is wider than the screen, and it should show. -->
+      {#if !boardAtStart}
+        <div class="pointer-events-none absolute inset-y-0 -left-1 z-10 w-10 bg-gradient-to-r from-surface to-transparent" aria-hidden="true"></div>
+        <button
+          class="absolute top-40 -left-1 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+          type="button"
+          aria-label="Scroll the board left"
+          onclick={() => scrollBoard(-1)}
+        >
+          <Icon name="chevron-left" />
+        </button>
+      {/if}
+      {#if !boardAtEnd}
+        <div class="pointer-events-none absolute inset-y-0 -right-1 z-10 w-10 bg-gradient-to-l from-surface to-transparent" aria-hidden="true"></div>
+        <button
+          class="absolute top-40 -right-1 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+          type="button"
+          aria-label="Scroll the board right"
+          onclick={() => scrollBoard(1)}
+        >
+          <Icon name="chevron-right" />
+        </button>
+      {/if}
+      <div
+        class="scroll-x -mb-2 flex gap-3 overflow-x-auto pb-3"
+        role="list"
+        aria-label="Board columns"
+        bind:this={boardScroller}
+        onscroll={updateBoardEnds}
+      >
       {#each columns as column (column.entry.value)}
         {@const entry = column.entry}
         <section
@@ -174,33 +214,28 @@
                 <p class="mt-0.5 truncate text-xs opacity-80" title={entry.description}>{entry.description}</p>
               {/if}
             </div>
-            {#if selection.size > 0 && column.items.length > 0}
-              <button class="btn btn-ghost h-7 px-1.5 text-xs" type="button" title="Select every item in this column"
-                onclick={() => { for (const id of column.ids) selection.ids.add(id); }}>All</button>
-            {/if}
           </header>
-          <div class="min-h-[60px] flex-1 space-y-2 p-2">
-            <ul class="min-h-[44px] space-y-2" {@attach attachmentFor(entry.value)}>
+          <!-- The list stretches to fill the column, so the whole empty column is a drop target. -->
+          <div class="relative flex min-h-[60px] flex-1 flex-col p-2">
+            <ul class="min-h-[120px] flex-1 space-y-2" {@attach attachmentFor(entry.value)}>
               {#each column.items as item (item.id)}
                 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
                 <li
                   animate:flip={{ duration: 180 }}
-                  class="card group cursor-grab grab-active:cursor-grabbing select-none transition-colors duration-100 hover:border-accent/50 {selection.has(item.id) ? 'border-accent bg-accent-soft/60 ring-1 ring-accent' : ''}"
+                  class="card group cursor-grab grab-active:cursor-grabbing select-none cursor-pointer transition-colors duration-100 hover:border-accent/50"
                   data-id={item.id}
                   tabindex="0"
                   role="button"
-                  aria-pressed={selection.has(item.id)}
                   aria-label="{item.id}: {item.title}"
-                  onclick={(event) => selection.click(event, item.id, orderedIds)}
-                  ondblclick={() => onOpen(item.id)}
-                  onkeydown={(event) => handleKey(event, item.id)}
+                  onclick={() => onOpen(item.id)}
+                  onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onOpen(item.id); } }}
                 >
                   {@render cardContent(item)}
                 </li>
               {/each}
             </ul>
             {#if column.items.length === 0}
-              <p class="px-1 py-3 text-center text-xs text-muted">Drop here</p>
+              <p class="pointer-events-none absolute inset-x-0 top-16 text-center text-xs text-muted">Drop here</p>
             {/if}
           </div>
           <div class="px-2 pb-2">
@@ -221,19 +256,17 @@
             </h3>
             <p class="mt-0.5 text-xs text-muted">These items have no value for the grouping field.</p>
           </header>
-          <div class="min-h-[44px] p-2">
-            <ul class="space-y-2">
+          <div class="flex min-h-[120px] flex-1 flex-col p-2">
+            <ul class="flex-1 space-y-2">
             {#each unassigned as item (item.id)}
               <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
               <li
-                class="card list-none cursor-pointer transition-colors duration-100 hover:border-accent/50 {selection.has(item.id) ? 'border-accent bg-accent-soft/60' : ''}"
+                class="card list-none cursor-pointer transition-colors duration-100 hover:border-accent/50"
                 tabindex="0"
                 role="button"
-                aria-pressed={selection.has(item.id)}
                 aria-label="{item.id}: {item.title}"
-                onclick={(event) => selection.click(event, item.id, orderedIds)}
-                ondblclick={() => onOpen(item.id)}
-                onkeydown={(event) => handleKey(event, item.id)}
+                onclick={() => onOpen(item.id)}
+                onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onOpen(item.id); } }}
               >
                 {@render cardContent(item)}
               </li>
@@ -242,15 +275,13 @@
           </div>
         </section>
       {/if}
+      </div>
     </div>
   </div>
 {/if}
 
 {#snippet cardContent(item: Item)}
   <div class="flex items-start gap-2 p-3">
-    <span
-      class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] {selection.has(item.id) ? 'border-accent bg-accent text-white dark:text-surface' : 'border-line bg-surface'}"
-      aria-hidden="true">{selection.has(item.id) ? '✓' : ''}</span>
     <div class="min-w-0 flex-1">
       <p class="break-words text-sm font-medium">{item.title}</p>
       {#if cardFields.filter((name) => name !== groupBy).length > 0}
@@ -268,9 +299,9 @@
     <button
       class="btn btn-ghost h-7 px-1.5 opacity-0 group-hover:opacity-100 focus:opacity-100"
       type="button"
-      title="Open {item.id}"
-      aria-label="Open {item.id}"
-      onclick={(event) => { event.stopPropagation(); onOpen(item.id); }}
+      title="Edit {item.id}"
+      aria-label="Edit {item.id}"
+      onclick={(event) => { event.stopPropagation(); onEdit(item.id); }}
     >
       <Icon name="pencil" size={14} />
     </button>

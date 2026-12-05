@@ -25,7 +25,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'docker compose up -d --build --wait',
+    // Start from a clean slate: a previous run's prefs volume would look like remembered projects.
+    command: 'docker compose down -v --remove-orphans && docker compose up -d --build --wait',
     env: composeEnv,
     url: `${baseURL}/api/health`,
     stdout: 'pipe',

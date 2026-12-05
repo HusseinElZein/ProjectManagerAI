@@ -4,6 +4,7 @@
   import { notifyError, notifySuccess } from '../toasts.svelte.js';
   import { isReference } from '../format.js';
   import FieldControl from './FieldControl.svelte';
+  import FieldValue from './FieldValue.svelte';
   import Confirm from './Confirm.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
@@ -12,11 +13,15 @@
     kind,
     itemId,
     defaults = {},
+    mode = 'edit',
     onClose,
-  }: { kind: JsonDocumentKind; itemId: string | null; defaults?: Record<string, unknown>; onClose: () => void } = $props();
+  }: { kind: JsonDocumentKind; itemId: string | null; defaults?: Record<string, unknown>; mode?: 'view' | 'edit'; onClose: () => void } = $props();
 
   // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
   const isNew = itemId === null;
+  // New items always start in the form; existing ones show the read-only view first.
+  // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
+  let editing = $state(isNew || mode === 'edit');
   // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
   const openedWith = store.json(kind);
   // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
@@ -44,6 +49,13 @@
     if (doc?.items.some((item) => item.id === id && item.id !== baseline?.id)) return `ID "${id}" is already used. IDs are unique and never reused.`;
     return null;
   });
+
+  /** Required fields left empty — the server would reject the write, so the dialog blocks it with a clear message. */
+  const missingRequired = $derived(
+    fields
+      .filter(([name, def]) => def.required && isBlank(draft[name]))
+      .map(([name, def]) => def.label ?? name),
+  );
 
   /** References to this item from any structured document. */
   const inbound = $derived.by(() => {
@@ -75,6 +87,10 @@
     const title = String(draft.title ?? '').trim();
     if (title === '') {
       notifyError('A title is required.');
+      return;
+    }
+    if (missingRequired.length > 0) {
+      notifyError(`Fill in the required field${missingRequired.length === 1 ? '' : 's'} first: ${missingRequired.join(', ')}.`);
       return;
     }
     busy = true;
@@ -132,6 +148,43 @@
     <p class="text-sm">This item no longer exists in the document. It may have been removed by another editor.</p>
     {#snippet footer()}<button class="btn" type="button" onclick={onClose}>Close</button>{/snippet}
   </Modal>
+{:else if !editing}
+  <Modal title="{baseline?.id} · {String(baseline?.title ?? '')}" {onClose} width="max-w-3xl">
+    <div class="space-y-5">
+      {#if changedElsewhere}
+        <p class="rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-xs text-warn">
+          This item changed on disk since you opened it; the view below is the current content.
+        </p>
+      {/if}
+      <div class="space-y-3">
+        {#each fields as [name, def] (name)}
+          {@const value = doc?.items.find((item) => item.id === baseline?.id)?.[name]}
+          {#if value !== undefined && value !== null && value !== ''}
+            <div>
+              <h3 class="label mb-0.5">{def.label ?? name}</h3>
+              <FieldValue {kind} field={name} {def} value={value} />
+            </div>
+          {/if}
+        {/each}
+        {#if fields.every(([name]) => {
+          const value = doc?.items.find((item) => item.id === baseline?.id)?.[name];
+          return value === undefined || value === null || value === '';
+        })}
+          <p class="rounded-md border border-dashed border-line px-3 py-2 text-sm text-muted">No fields are set for this item.</p>
+        {/if}
+      </div>
+    </div>
+
+    {#snippet footer()}
+      <button class="btn btn-danger mr-auto" type="button" onclick={() => (confirmingDelete = true)}>
+        <Icon name="trash" />Delete
+      </button>
+      <button class="btn" type="button" onclick={onClose}>Close</button>
+      <button class="btn btn-primary" type="button" onclick={() => (editing = true)}>
+        <Icon name="pencil" size={14} />Edit
+      </button>
+    {/snippet}
+  </Modal>
 {:else}
   <Modal title={isNew ? `New item · ${id}` : `Edit ${baseline?.id ?? itemId}`} {onClose} width="max-w-3xl">
     <form
@@ -186,30 +239,30 @@
         </button>
       {/if}
       <button class="btn" type="button" onclick={onClose} disabled={busy}>{dirty ? 'Cancel' : 'Close'}</button>
-      <button class="btn btn-primary" type="submit" form="pm-item-form" disabled={busy || idProblem !== null}>
+      <button class="btn btn-primary" type="submit" form="pm-item-form" disabled={busy || idProblem !== null} title={missingRequired.length > 0 ? `Missing required: ${missingRequired.join(', ')}` : undefined}>
         {busy ? 'Saving…' : isNew ? 'Create' : 'Save'}
       </button>
     {/snippet}
   </Modal>
+{/if}
 
-  {#if confirmingDelete}
-    <Confirm
-      title="Delete {baseline?.id}?"
-      message="This removes {baseline?.id} from the document. Git keeps the history."
-      details={inbound.length > 0 ? `It is referenced: ${inbound.join(', ')}.` : ''}
-      confirmLabel="Delete"
-      danger
-      onConfirm={remove}
-      onCancel={() => (confirmingDelete = false)}
-    >
-      {#snippet children(busyConfirm)}
-        {#if inbound.length > 0}
-          <label class="mt-3 flex items-start gap-2 text-sm">
-            <input type="checkbox" class="mt-0.5 accent-(--color-accent)" bind:checked={removeReferences} disabled={busyConfirm} />
-            Also remove these references so the other documents stay valid
-          </label>
-        {/if}
-      {/snippet}
-    </Confirm>
-  {/if}
+{#if confirmingDelete && !isNew && baseline}
+  <Confirm
+    title="Delete {baseline.id}?"
+    message="This removes {baseline.id} from the document. Git keeps the history."
+    details={inbound.length > 0 ? `It is referenced: ${inbound.join(', ')}.` : ''}
+    confirmLabel="Delete"
+    danger
+    onConfirm={remove}
+    onCancel={() => (confirmingDelete = false)}
+  >
+    {#snippet children(busyConfirm)}
+      {#if inbound.length > 0}
+        <label class="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" class="mt-0.5 accent-(--color-accent)" bind:checked={removeReferences} disabled={busyConfirm} />
+          Also remove these references so the other documents stay valid
+        </label>
+      {/if}
+    {/snippet}
+  </Confirm>
 {/if}

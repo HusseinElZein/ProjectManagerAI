@@ -2,7 +2,6 @@
   import { DOCUMENT_FILES, enumForField, type EnumValue, type FieldDef, type JsonDocument, type JsonDocumentKind, type Item } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { router } from '../router.svelte.js';
-  import { Selection } from '../selection.svelte.js';
   import { createItemDialogs } from '../item-dialogs.svelte.js';
   import { SEMANTIC_GLYPH, SEMANTIC_LABEL, fieldLabel, toneClass } from '../format.js';
   import { notifyError } from '../toasts.svelte.js';
@@ -16,7 +15,6 @@
 
   let { kind, variant, noun }: { kind: JsonDocumentKind; variant: 'kanban' | 'qa'; noun: string } = $props();
 
-  const selection = new Selection();
   // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
   const dialogs = createItemDialogs(kind);
   let schemaOpen = $state(false);
@@ -68,18 +66,6 @@
     return flagged;
   });
 
-  const tiles = $derived.by(() => {
-    if (!summary) return [];
-    const candidates: Array<{ label: string; value: number | null; glyph: string | null; tone: string }> = [
-      { label: 'Active', value: summary.active, glyph: SEMANTIC_GLYPH.active, tone: 'text-accent-ink' },
-      { label: 'Blocked', value: summary.blocked, glyph: SEMANTIC_GLYPH.blocked, tone: 'text-warn' },
-      { label: 'Completed', value: summary.completed, glyph: SEMANTIC_GLYPH.completed, tone: 'text-ok' },
-      { label: 'Passed', value: summary.passed, glyph: SEMANTIC_GLYPH.passed, tone: 'text-ok' },
-      { label: 'Failed', value: summary.failed, glyph: SEMANTIC_GLYPH.failed, tone: 'text-danger' },
-    ];
-    return candidates.filter((candidate) => candidate.value !== null);
-  });
-
   function toggleFilter(field: string, value: string) {
     filter = filter && filter.field === field && filter.value === value ? null : { field, value };
   }
@@ -105,7 +91,7 @@
   $effect(() => {
     const id = router.item;
     if (id === null || !docState || docState.status !== 'ok') return;
-    if (doc?.items.some((item) => item.id === id)) dialogs.openEdit(id);
+    if (doc?.items.some((item) => item.id === id)) dialogs.openView(id);
     else notifyError(`${id} was not found in ${DOCUMENT_FILES[kind]}`);
     router.go(router.project, router.page);
   });
@@ -121,32 +107,10 @@
   {:else}
     <IssueBanner state={docState} />
 
-    {#if variant === 'kanban'}
-      <div class="flex flex-wrap gap-2" aria-label="Summary">
-        <span class="badge border border-line bg-surface px-2.5 py-1 text-sm">{summary?.total ?? 0} total</span>
-        {#each tiles as tile (tile.label)}
-          <span class="badge border border-line bg-surface px-2.5 py-1 text-sm" title="{tile.label}: based on enum values marked as “{tile.label.toLowerCase()}”">
-            {#if tile.glyph}<span class={tile.tone} aria-hidden="true">{tile.glyph}</span>{/if}
-            {tile.label} {tile.value}
-          </span>
-        {/each}
-        {#if summary && summary.completed === null}
-          <span class="badge border border-dashed border-line px-2.5 py-1 text-xs text-muted" title="Mark enum values with a meaning such as “completed” to unlock this metric">
-            Completion unavailable — no meaning declared
-          </span>
-        {/if}
-      </div>
-    {:else}
+    {#if variant !== 'kanban'}
       <section class="card space-y-4 p-4" aria-labelledby="pm-quality-overview">
         <div class="flex flex-wrap items-center gap-2">
           <h2 id="pm-quality-overview" class="text-sm font-semibold">Quality overview</h2>
-          <span class="badge border border-line bg-surface px-2 py-0.5 text-xs">{summary?.total ?? 0} items</span>
-          {#each tiles as tile (tile.label)}
-            <span class="badge border border-line bg-surface px-2 py-0.5 text-xs" title="Items in values marked as “{tile.label.toLowerCase()}”">
-              {#if tile.glyph}<span class={tile.tone} aria-hidden="true">{tile.glyph}</span>{/if}
-              {tile.label} {tile.value}
-            </span>
-          {/each}
           <span class="ml-auto text-xs text-muted">Derived from your own fields and meanings. Select a value to focus the board.</span>
         </div>
 
@@ -197,7 +161,7 @@
             <ul class="flex flex-wrap gap-1.5">
               {#each attention as flagged (flagged.item.id + flagged.field)}
                 <li>
-                  <button class="btn h-7 px-2 text-xs" type="button" onclick={() => dialogs.openEdit(flagged.item.id)} title="{fieldLabel(flagged.field, doc?.fields?.[flagged.field])}: {flagged.entry.label ?? flagged.entry.value}">
+                  <button class="btn h-7 px-2 text-xs" type="button" onclick={() => dialogs.openView(flagged.item.id)} title="{fieldLabel(flagged.field, doc?.fields?.[flagged.field])}: {flagged.entry.label ?? flagged.entry.value}">
                     <span class={'tone tone-' + (flagged.entry.color ?? 'slate')} aria-hidden="true">{SEMANTIC_GLYPH[flagged.entry.semantic ?? 'blocked']}</span>
                     {flagged.item.id} · {flagged.item.title}
                   </button>
@@ -218,11 +182,11 @@
 
     <Board
       {kind}
-      {selection}
       {filter}
       onCreate={() => dialogs.openNew()}
       onCreateIn={(value) => dialogs.openNew(groupBy ? { [groupBy]: value } : {})}
-      onOpen={(id) => dialogs.openEdit(id)}
+      onOpen={(id) => dialogs.openView(id)}
+      onEdit={(id) => dialogs.openEdit(id)}
       onConfigure={() => openSchema('view')}
     />
   {/if}
@@ -230,7 +194,7 @@
 
 {#key dialogs.open}
   {#if dialogs.open !== undefined}
-    <ItemDialog {kind} itemId={dialogs.open} defaults={dialogs.defaults} onClose={closeDialog} />
+    <ItemDialog {kind} itemId={dialogs.open} defaults={dialogs.defaults} mode={dialogs.mode} onClose={closeDialog} />
   {/if}
 {/key}
 

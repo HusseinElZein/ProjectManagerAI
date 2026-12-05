@@ -27,6 +27,8 @@
 
 :root {
   color-scheme: dark;
+  /* Keep the layout steady when a modal locks scrolling and the scrollbar disappears. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -49,6 +51,23 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: #2a2a30 transparent;
+}
+
+/* The board is wider than the screen: its scrollbar stays visible so horizontal
+   scrolling is discoverable. */
+.scroll-x {
+  scrollbar-width: auto;
+  scrollbar-color: #3f3f46 transparent;
+}
+.scroll-x::-webkit-scrollbar {
+  height: 10px;
+}
+.scroll-x::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 999px;
+}
+.scroll-x::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 @layer components {
@@ -104,34 +123,35 @@ dialog.pm-dialog > div > footer {
   border-top-color: #1e1e22;
 }
 
-/* Enum colors are data, so they map to a fixed palette of "tone" classes. */
+/* Enum colors are data, so they map to a fixed palette of "tone" classes.
+   Backgrounds are vivid enough to read as color on the near-black surface. */
 .tone {
   background: var(--tone-bg);
   color: var(--tone-fg);
   border-color: var(--tone-line);
 }
-.tone-slate { --tone-bg: oklch(24% 0.01 255); --tone-fg: oklch(84% 0.02 255); --tone-line: oklch(36% 0.02 255); }
-.tone-gray { --tone-bg: oklch(24% 0.005 260); --tone-fg: oklch(84% 0.005 260); --tone-line: oklch(36% 0.005 260); }
-.tone-zinc { --tone-bg: oklch(24% 0.005 270); --tone-fg: oklch(84% 0.005 270); --tone-line: oklch(36% 0.005 270); }
-.tone-neutral { --tone-bg: oklch(24% 0 0); --tone-fg: oklch(84% 0 0); --tone-line: oklch(36% 0 0); }
-.tone-stone { --tone-bg: oklch(24% 0.01 80); --tone-fg: oklch(84% 0.02 80); --tone-line: oklch(36% 0.02 80); }
-.tone-red { --tone-bg: oklch(21% 0.07 25); --tone-fg: oklch(82% 0.12 25); --tone-line: oklch(40% 0.12 25); }
-.tone-orange { --tone-bg: oklch(21% 0.06 55); --tone-fg: oklch(84% 0.12 65); --tone-line: oklch(40% 0.11 60); }
-.tone-amber { --tone-bg: oklch(22% 0.05 80); --tone-fg: oklch(87% 0.12 85); --tone-line: oklch(42% 0.10 80); }
-.tone-yellow { --tone-bg: oklch(23% 0.05 95); --tone-fg: oklch(90% 0.12 95); --tone-line: oklch(44% 0.11 95); }
-.tone-lime { --tone-bg: oklch(22% 0.05 125); --tone-fg: oklch(88% 0.13 130); --tone-line: oklch(42% 0.12 125); }
-.tone-green { --tone-bg: oklch(21% 0.05 150); --tone-fg: oklch(86% 0.14 150); --tone-line: oklch(40% 0.12 150); }
-.tone-emerald { --tone-bg: oklch(21% 0.04 160); --tone-fg: oklch(86% 0.13 160); --tone-line: oklch(40% 0.11 160); }
-.tone-teal { --tone-bg: oklch(21% 0.04 175); --tone-fg: oklch(85% 0.10 175); --tone-line: oklch(40% 0.08 175); }
-.tone-cyan { --tone-bg: oklch(22% 0.04 195); --tone-fg: oklch(86% 0.10 210); --tone-line: oklch(42% 0.08 195); }
-.tone-sky { --tone-bg: oklch(21% 0.04 235); --tone-fg: oklch(85% 0.10 240); --tone-line: oklch(40% 0.08 235); }
-.tone-blue { --tone-bg: oklch(21% 0.05 255); --tone-fg: oklch(84% 0.10 255); --tone-line: oklch(40% 0.09 255); }
-.tone-indigo { --tone-bg: oklch(21% 0.05 275); --tone-fg: oklch(84% 0.10 275); --tone-line: oklch(40% 0.09 275); }
-.tone-violet { --tone-bg: oklch(21% 0.05 300); --tone-fg: oklch(84% 0.12 295); --tone-line: oklch(40% 0.10 300); }
-.tone-purple { --tone-bg: oklch(21% 0.05 310); --tone-fg: oklch(84% 0.12 310); --tone-line: oklch(40% 0.10 310); }
-.tone-fuchsia { --tone-bg: oklch(21% 0.05 320); --tone-fg: oklch(84% 0.12 320); --tone-line: oklch(40% 0.10 320); }
-.tone-pink { --tone-bg: oklch(21% 0.05 350); --tone-fg: oklch(84% 0.11 350); --tone-line: oklch(40% 0.10 350); }
-.tone-rose { --tone-bg: oklch(21% 0.05 10); --tone-fg: oklch(84% 0.11 15); --tone-line: oklch(40% 0.10 10); }
+.tone-slate { --tone-bg: oklch(42% 0.03 255); --tone-fg: oklch(97% 0.01 255); --tone-line: oklch(58% 0.03 255); }
+.tone-gray { --tone-bg: oklch(42% 0.005 260); --tone-fg: oklch(97% 0.005 260); --tone-line: oklch(58% 0.005 260); }
+.tone-zinc { --tone-bg: oklch(42% 0.008 270); --tone-fg: oklch(97% 0.008 270); --tone-line: oklch(58% 0.008 270); }
+.tone-neutral { --tone-bg: oklch(40% 0 0); --tone-fg: oklch(97% 0 0); --tone-line: oklch(58% 0 0); }
+.tone-stone { --tone-bg: oklch(42% 0.02 80); --tone-fg: oklch(97% 0.01 80); --tone-line: oklch(58% 0.02 80); }
+.tone-red { --tone-bg: oklch(46% 0.16 25); --tone-fg: oklch(97% 0.02 25); --tone-line: oklch(62% 0.16 25); }
+.tone-orange { --tone-bg: oklch(52% 0.14 55); --tone-fg: oklch(97% 0.03 65); --tone-line: oklch(68% 0.13 60); }
+.tone-amber { --tone-bg: oklch(58% 0.13 80); --tone-fg: oklch(97% 0.04 85); --tone-line: oklch(72% 0.12 80); }
+.tone-yellow { --tone-bg: oklch(60% 0.14 95); --tone-fg: oklch(97% 0.05 95); --tone-line: oklch(74% 0.13 95); }
+.tone-lime { --tone-bg: oklch(56% 0.14 125); --tone-fg: oklch(97% 0.05 130); --tone-line: oklch(70% 0.14 125); }
+.tone-green { --tone-bg: oklch(50% 0.13 150); --tone-fg: oklch(97% 0.04 150); --tone-line: oklch(64% 0.13 150); }
+.tone-emerald { --tone-bg: oklch(50% 0.11 160); --tone-fg: oklch(97% 0.04 160); --tone-line: oklch(64% 0.11 160); }
+.tone-teal { --tone-bg: oklch(50% 0.09 175); --tone-fg: oklch(97% 0.03 175); --tone-line: oklch(64% 0.09 175); }
+.tone-cyan { --tone-bg: oklch(52% 0.09 200); --tone-fg: oklch(97% 0.03 210); --tone-line: oklch(66% 0.09 200); }
+.tone-sky { --tone-bg: oklch(52% 0.10 240); --tone-fg: oklch(97% 0.02 240); --tone-line: oklch(66% 0.10 240); }
+.tone-blue { --tone-bg: oklch(50% 0.14 255); --tone-fg: oklch(97% 0.02 255); --tone-line: oklch(64% 0.14 255); }
+.tone-indigo { --tone-bg: oklch(46% 0.14 275); --tone-fg: oklch(97% 0.02 275); --tone-line: oklch(60% 0.14 275); }
+.tone-violet { --tone-bg: oklch(48% 0.16 300); --tone-fg: oklch(97% 0.02 300); --tone-line: oklch(62% 0.16 300); }
+.tone-purple { --tone-bg: oklch(48% 0.15 310); --tone-fg: oklch(97% 0.02 310); --tone-line: oklch(62% 0.15 310); }
+.tone-fuchsia { --tone-bg: oklch(50% 0.16 320); --tone-fg: oklch(97% 0.02 320); --tone-line: oklch(64% 0.16 320); }
+.tone-pink { --tone-bg: oklch(52% 0.14 350); --tone-fg: oklch(97% 0.02 350); --tone-line: oklch(66% 0.14 350); }
+.tone-rose { --tone-bg: oklch(50% 0.15 15); --tone-fg: oklch(97% 0.02 15); --tone-line: oklch(64% 0.15 15); }
 
 /* Rendered Markdown */
 .md {

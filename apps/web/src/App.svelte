@@ -8,6 +8,7 @@
   import MarkdownPage from './lib/components/MarkdownPage.svelte';
   import OverviewPage from './lib/components/OverviewPage.svelte';
   import ProjectsDialog from './lib/components/ProjectsDialog.svelte';
+  import ProjectSwitcher from './lib/components/ProjectSwitcher.svelte';
   import SetupGuide from './lib/components/SetupGuide.svelte';
   import Toasts from './lib/components/Toasts.svelte';
   import Icon from './lib/components/Icon.svelte';
@@ -40,8 +41,9 @@
     else void store.open(project);
   });
 
-  function switchProject(event: Event) {
-    router.go((event.currentTarget as HTMLSelectElement).value, router.page);
+  // Opens the projects dialog from the empty state.
+  function switchProject(): void {
+    projectsOpen = true;
   }
 
   function statusDot(kind: DocumentKind): string {
@@ -55,7 +57,7 @@
 <div class="flex min-h-screen flex-col md:flex-row">
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
 
-  <aside class="shrink-0 bg-surface md:min-h-screen md:border-r md:border-line" aria-label="Project and navigation">
+  <aside class="shrink-0 bg-surface md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-line" aria-label="Project and navigation">
     <div class="flex h-14 items-center gap-2.5 px-4">
       <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-black"><Icon name="board" /></span>
       <span class="hidden text-sm font-semibold tracking-tight md:block">Project Manager</span>
@@ -84,17 +86,7 @@
 
   <div class="min-w-0 flex-1">
     <header class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur">
-      <label class="min-w-0">
-        <span class="sr-only">Project</span>
-        <select class="input max-w-72 bg-neutral-900 font-medium" value={store.project ?? ''} onchange={switchProject} disabled={store.projects.length === 0}>
-          {#if store.projects.length === 0}
-            <option value="">{projectsLoaded ? 'No projects yet' : 'Loading…'}</option>
-          {/if}
-          {#each store.projects as project (project.id)}
-            <option value={project.id}>{project.name}</option>
-          {/each}
-        </select>
-      </label>
+      <ProjectSwitcher />
 
       {#if store.project !== null}
         <span class="hidden items-center gap-1.5 text-xs text-neutral-400 sm:flex" role="status">

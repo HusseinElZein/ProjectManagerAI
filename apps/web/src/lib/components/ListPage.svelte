@@ -2,7 +2,6 @@
   import { DOCUMENT_FILES, isJsonDocumentKind, type FieldDef, type JsonDocumentKind, type Reference, type ViewSettings } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { pageFor, router } from '../router.svelte.js';
-  import { Selection } from '../selection.svelte.js';
   import { createItemDialogs } from '../item-dialogs.svelte.js';
   import { displayValue, fieldLabel, formatRelative, isReference, markdownToText } from '../format.js';
   import { documentsOf } from '../schema-ops.js';
@@ -34,7 +33,6 @@
     timeField?: string | null;
   } = $props();
 
-  const selection = new Selection();
   // svelte-ignore state_referenced_locally (re-created per item or document, so reading the initial value is intended)
   const dialogs = createItemDialogs(kind);
   let schemaOpen = $state(false);
@@ -146,12 +144,11 @@
     if (id === null || !docState || docState.status !== 'ok') return;
     if (doc?.items.some((item) => item.id === id)) {
       activeId = id;
-      dialogs.openEdit(id);
+      dialogs.openView(id);
     } else notifyError(`${id} was not found in ${DOCUMENT_FILES[kind]}`);
     router.go(router.project, router.page);
   });
 
-  const allVisibleSelected = $derived(rows.length > 0 && rows.every((item) => selection.has(item.id)));
 </script>
 
 <div class="space-y-4">
@@ -224,9 +221,6 @@
           <table class="w-full text-sm">
             <thead>
               <tr class="border-b border-line text-left text-xs text-muted">
-                <th class="w-10 px-3 py-2">
-                  <input type="checkbox" class="accent-(--color-accent)" checked={allVisibleSelected} aria-label="Select all visible" onchange={(event) => { if (event.currentTarget.checked) { for (const item of rows) selection.ids.add(item.id); } else selection.clear(); }} />
-                </th>
                 {#each ['id', 'title', ...columns] as name (name)}
                   <th aria-sort={sortField === name ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none'}>
                     <button class="flex w-full items-center gap-1 px-3 py-2 text-left text-xs font-medium text-muted hover:text-ink" type="button" onclick={() => setSort(name)}>
@@ -241,17 +235,12 @@
             <tbody>
               {#each rows as item (item.id)}
                 <tr
-                  class="border-b border-line transition-colors duration-100 hover:bg-surface-2 {activeId === item.id ? 'bg-accent-soft/50' : ''} {selection.has(item.id) ? 'bg-accent-soft/40' : ''}"
+                  class="border-b border-line transition-colors duration-100 hover:bg-surface-2 {activeId === item.id ? 'bg-accent-soft/50' : ''}"
                   onclick={() => (activeId = item.id)}
-                  ondblclick={() => dialogs.openEdit(item.id)}
+                  ondblclick={() => dialogs.openView(item.id)}
                   tabindex="0"
                   aria-selected={activeId === item.id}
                 >
-                  <td class="px-3 py-2">
-                    <input type="checkbox" class="accent-(--color-accent)" checked={selection.has(item.id)} aria-label="Select {item.id}"
-                      onclick={(event) => event.stopPropagation()}
-                      onchange={() => selection.toggle(item.id)} />
-                  </td>
                   <td class="px-3 py-2 font-mono text-xs text-muted">{item.id}</td>
                   <td class="max-w-80 px-3 py-2 font-medium">
                     <span class="block truncate" title={item.title}>{item.title}</span>
@@ -321,7 +310,7 @@
 
 {#key dialogs.open}
   {#if dialogs.open !== undefined}
-    <ItemDialog {kind} itemId={dialogs.open} defaults={dialogs.defaults} onClose={closeDialog} />
+    <ItemDialog {kind} itemId={dialogs.open} defaults={dialogs.defaults} mode={dialogs.mode} onClose={closeDialog} />
   {/if}
 {/key}
 

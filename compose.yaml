@@ -16,11 +16,11 @@ services:
       WATCH_POLL_MS: ${WATCH_POLL_MS:-1000}
     volumes:
       # The folder the app can see, mounted at /projects — the folder picker starts here.
-      # By default your Documents folder is mounted (~/Documents — Compose expands ~ to the
-      # home directory on Windows, macOS and Linux alike), so the picker starts on your PC
-      # with nothing to configure. Point it somewhere else through the environment:
-      # PMAI_PROJECTS=~/repos   (or the whole home: PMAI_PROJECTS=~)
-      - ${PMAI_PROJECTS:-~/Documents}:/projects
+      # By default your home folder is mounted (~ — Compose expands it to the home directory
+      # on Windows, macOS and Linux alike), so the picker starts near the top of your PC with
+      # nothing to configure. Point it somewhere else through the environment:
+      # PMAI_PROJECTS=~/repos   (or a whole drive on Docker Desktop: PMAI_PROJECTS=C:\)
+      - ${PMAI_PROJECTS:-~}:/projects
       # Remembers which folders were linked. No database.
       - prefs:/data
 

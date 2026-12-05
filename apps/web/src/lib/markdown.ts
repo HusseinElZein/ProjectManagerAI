@@ -1,5 +1,6 @@
 /** Markdown link resolution and Mermaid rendering for the browser. */
 import { isDocumentKind, type DocumentKind } from '@pm/core';
+import GithubSlugger from 'github-slugger';
 
 export interface LinkContext {
   /** Project-relative path of the document being rendered. */
@@ -12,13 +13,22 @@ export interface LinkContext {
   resolveRelative(documentFile: string, target: string): string | null;
 }
 
+/** The id prefix rehype-sanitize gives heading ids (DOM-clobbering protection). */
+const ID_PREFIX = 'user-content-';
+
 /** Wikilink targets: a document name (`[[KANBAN]]`, `[[TECHNICAL_REPORT#Risks]]`) or a project file (`![[assets/a.png]]`). */
 export function wikiResolver(context: LinkContext): (target: string) => string | null {
   return (rawTarget) => {
-    const name = (rawTarget.split('#')[0] ?? '').trim();
+    const [namePart, heading] = rawTarget.split('#');
+    const name = (namePart ?? '').trim();
     if (!name) return null;
     const document = name.replace(/\.(json|md|markdown)$/i, '').replace(/[\s-]+/g, '_').toUpperCase();
-    if (isDocumentKind(document)) return context.hrefFor(document);
+    if (isDocumentKind(document)) {
+      const href = context.hrefFor(document);
+      // A heading target becomes a fragment on the document's URL; the Markdown
+      // view scrolls to it after the route has rendered.
+      return heading && heading.trim() ? `${href}#${ID_PREFIX}${new GithubSlugger().slug(heading.trim())}` : href;
+    }
     const relative = context.resolveRelative(context.documentFile, name);
     return relative ? context.fileUrl(relative) : null;
   };

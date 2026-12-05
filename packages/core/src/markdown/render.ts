@@ -10,6 +10,7 @@ import remarkMath from 'remark-math';
 import remarkRehype from 'remark-rehype';
 import rehypeKatex from 'rehype-katex';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
 import { visit } from 'unist-util-visit';
 import type { Element, Root as HastRoot } from 'hast';
@@ -45,6 +46,13 @@ export const sanitizeSchema: typeof defaultSchema = {
     p: withFreeClassName(defaultSchema.attributes?.p),
     span: withFreeClassName(defaultSchema.attributes?.span, 'style'),
     a: withFreeClassName(defaultSchema.attributes?.a, 'target', 'rel'),
+    // Heading IDs from rehype-slug: they are the targets of in-document links like `[text](#a-heading)`.
+    h1: withFreeClassName(defaultSchema.attributes?.h1, 'id'),
+    h2: withFreeClassName(defaultSchema.attributes?.h2, 'id'),
+    h3: withFreeClassName(defaultSchema.attributes?.h3, 'id'),
+    h4: withFreeClassName(defaultSchema.attributes?.h4, 'id'),
+    h5: withFreeClassName(defaultSchema.attributes?.h5, 'id'),
+    h6: withFreeClassName(defaultSchema.attributes?.h6, 'id'),
   },
   clobber: defaultSchema.clobber,
   clobberPrefix: defaultSchema.clobberPrefix,
@@ -72,6 +80,7 @@ export async function renderMarkdown(source: string, options: MarkdownOptions = 
     .use(remarkMath)
     .use(remarkObsidian, { resolve: options.resolveWiki ?? (() => null) })
     .use(remarkRehype)
+    .use(rehypeSlug)
     .use(rehypeKatex)
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeExternalLinks)

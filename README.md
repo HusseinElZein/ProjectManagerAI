@@ -1,58 +1,102 @@
-# Project Manager
+<br />
 
-A local-first project management app that lives on top of plain files in a Git repository. Link a folder that holds the project files and the app gives you a Kanban board, a QA board, test cases, QA runs, an overview, and two Markdown documents. The files are the source of truth: there is no database, the app writes straight to the files, and it picks up changes made outside the app while it is open.
+<p align="center">
+  <img src="docs/logo.svg" width="88" alt="Project Manager logo" />
+</p>
 
-It works the way a desktop Git client handles repositories: you link a folder by path, the app remembers the folder in a small preferences file, and it finds the project files in that folder by itself.
+<h1 align="center">Project Manager</h1>
 
-The app runs on your machine, binds to `127.0.0.1`, and talks to nothing else. The app's **Projects** dialog has a setup guide with the full file format and a ready-to-paste prompt that sets the repository up for you.
+<p align="center">
+  <strong>A project management tool that lives inside your Git repository.</strong><br />
+  No database. No cloud. No accounts. Just the files you already have.
+</p>
 
-## Prerequisites
+<br />
 
-| To run with Docker | To run from source |
-| --- | --- |
-| Docker with Compose | Node.js 22.12 or newer (tested with Node 26.14) |
-| Nothing else | npm, which comes with Node |
+## What it does
 
-## The files a project needs
+Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, an architecture map and a technical report** appear instantly. Everything is derived from six plain files that live in your repo, next to your code:
 
-A project is any folder with some or all of these six files, named exactly like this. The app searches the whole folder you link — the root or any subfolder (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file inside it. You can also start with an empty folder: a missing file can be created from its tab in the app.
-
-| File | What it holds |
+| File | Holds |
 | --- | --- |
 | `KANBAN.json` | Development tasks |
-| `QA_BOARD.json` | QA items: defects and quality work |
+| `QA_BOARD.json` | Defects and quality work |
 | `TEST_CASES.json` | Test definitions |
 | `QA_RUNS.json` | Test executions |
 | `AI_ARCHITECTURE_MAP.md` | Architecture and dependencies |
 | `TECHNICAL_REPORT.md` | Decisions, complexity and debt |
 
-The four JSON files share one shape — `enums` (named lists of values), `fields` (the columns an item can have), `items` (rows with an `id` and a `title`) and `view` (which field makes the board columns). The two Markdown files are ordinary Markdown. The app's setup guide describes the format in full and includes a prompt that makes an AI create all six files for you.
+Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
 
-To start from a complete example:
+## Why it's smart
 
-```sh
-mkdir -p projects/my-project/ProjectManagerAi
-cp examples/demo-project/* projects/my-project/ProjectManagerAi/
+- **The files are the database.** There is nothing to back up, export or migrate. Your project state lives where your code lives, so it version-controls, diffs and travels with the repo.
+- **It remembers your repositories** like a desktop Git client: link a folder once (by clicking through folders — no path typing) and it's there after every restart.
+- **It plays well with AI agents.** An AI that works in your repo can read and update the same boards. The built-in setup guide generates a ready-to-paste prompt that makes any coding agent set the whole project up — and skills that make it manage the project through the boards from then on.
+- **Nothing breaks silently.** Every edit is validated before it's written; a broken file is never overwritten — the app shows what's wrong, keeps the last good view, and recovers the moment the file is fixed. Files are saved atomically, so an interrupted write can't corrupt anything.
+- **Safe by design.** Runs locally, binds to loopback, no network calls. Refuses writes that would make documents invalid, and applies edits to the newest file content so concurrent changes don't clobber each other.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    repo["📁 Your repository<br/>KANBAN.json · QA_BOARD.json<br/>TEST_CASES.json · QA_RUNS.json<br/>architecture + report (Markdown)"]
+    app["🧭 Project Manager<br/>boards · lists · overview<br/>live updates · validated writes"]
+    you(["👤 You"])
+    agent(["🤖 Your AI agent"])
+
+    you -- "click, drag, edit" --> app
+    app -- "reads & watches live" --> repo
+    app -- "validates, then writes" --> repo
+    agent -- "reads & updates the same files" --> repo
 ```
 
-## Run with Docker
+## See it
+
+**The overview** — status of every board, blocked items, test execution. All of it derived from the files, never stored anywhere else:
+
+![Overview](docs/screenshots/overview.png)
+
+**The Kanban board** — drag, filter, focus on a status, open a task:
+
+![Kanban board](docs/screenshots/kanban.png)
+
+**Tasks open as a read-only view first** — fields rendered nicely (badges, Markdown, references); one click on **Edit** to change anything:
+
+![Task view](docs/screenshots/task.png)
+
+**Markdown documents with live rendering** — tables, Mermaid diagrams, math, callouts and wikilinks between the project files:
+
+![Technical report](docs/screenshots/report.png)
+
+**Linking a repository** — click through your folders, no path typing required:
+
+![Folder picker](docs/screenshots/picker.png)
+
+**The setup guide** — the full file format, a working example per file, and prompts that make an AI create everything for you:
+
+![Setup guide](docs/screenshots/setup.png)
+
+## Run it
+
+### With Docker
 
 ```sh
 docker compose up -d --build
 ```
 
-Then open <http://127.0.0.1:8090>.
+Open <http://127.0.0.1:8090>.
 
-- **A different port.** The app runs on `8090`. To use another one, run `PORT=3000 docker compose up -d --build` and open <http://127.0.0.1:3000>.
-- **Which folder on your PC the app can see.** The container only sees what you mount, and by default Compose mounts your Documents folder (`~/Documents` — Compose expands `~` to the home directory on Windows, macOS and Linux alike) at `/projects`. Nothing to configure: the folder picker starts in your Documents on any machine. To mount something else, override for one run (`PMAI_PROJECTS=~ docker compose up -d --build` mounts your whole home) or set `PMAI_PROJECTS` in the environment.
-- **How to link a folder.** Click **Projects**, then **Browse…** to click through to the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`, and click **Link**.
-- **Where the list of linked folders is kept.** In the `prefs` volume (a single JSON file at `/data/prefs.json`). Remove a project in the **Projects** dialog; that only forgets the folder and never changes its files. `docker compose down -v` also erases the list.
-- **Change detection.** Docker Desktop on Windows and macOS does not pass file changes from the host into the container, so the app polls the files every second (`WATCH_POLL_MS`). On Linux you can set `WATCH_POLL_MS=0` to use change events instead.
-- **Exposing it further.** The app reads and writes files on your disk and has no login. Keep it on `127.0.0.1`. If you put it behind a reverse proxy, pass the hostname it is served under with `ALLOWED_HOSTS=pm.example.com`.
+- **Which folder the app can see:** by default Compose mounts your home folder (`~` — resolved on Windows, macOS and Linux alike) at `/projects`, so the folder picker starts on your PC with nothing to configure. To mount something narrower, override for one run: `PMAI_PROJECTS=~/repos docker compose up -d --build`.
+- **A different port:** `PORT=3000 docker compose up -d --build` → <http://127.0.0.1:3000>.
+- **Link a folder:** click **Projects**, then **Browse…** to click through to the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`.
+- **Remembered everywhere:** the list of linked folders is kept in a small JSON file in the `prefs` volume. It survives restarts and rebuilds; `docker compose down -v` erases it.
+- **Change detection:** Docker Desktop on Windows/macOS does not pass file changes into the container, so the app polls the files every second (`WATCH_POLL_MS`). On Linux, set `WATCH_POLL_MS=0` to use change events.
+- **Keep it local:** the app writes to your disk and has no login — keep it on `127.0.0.1`. Behind a reverse proxy, pass `ALLOWED_HOSTS=pm.example.com`.
 
-Stop it with `docker compose down`. Add `-v` to also forget the linked folders.
+### From source
 
-## Run from source
+Requires Node.js 22.12 or newer.
 
 ```sh
 npm ci
@@ -60,27 +104,25 @@ npm run build
 npm start
 ```
 
-Then open <http://127.0.0.1:8090>. Click **Projects**, enter the folder's path as it is on this machine (for example `C:\Users\you\repos\my-project` or `/home/you/repos/my-project`), and click **Link**.
+Open <http://127.0.0.1:8090> and link a folder. Preferences land in `data/prefs.json`.
 
-When run this way the preferences file is `data/prefs.json` inside the repository folder. It is created on first use and is not committed.
-
-### Development
-
-```sh
-npm run dev
-```
-
-This recompiles the server when it changes and serves the frontend with live reload at <http://127.0.0.1:5173>. The API and WebSocket requests go to the server on port `8090`, so run `npm start` once in another terminal if the server is not running.
-
-## Environment variables
+For development: `npm run dev` recompiles the server on change and serves the frontend with live reload at <http://127.0.0.1:5173>.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `8090` | Port to listen on |
-| `HOST` | `0.0.0.0` | Address to bind. Set `HOST=127.0.0.1` to refuse connections from other machines |
-| `PREFS_FILE` | `data/prefs.json` | Where the list of linked folders is stored |
-| `WATCH_POLL_MS` | `0` (off) | Poll files at this interval instead of using change events |
-| `DEBOUNCE_MS` | `150` | Time to wait after a file changes before reloading |
+| `HOST` | `0.0.0.0` | Address to bind; set `127.0.0.1` to refuse other machines |
+| `PREFS_FILE` | `data/prefs.json` | Where linked folders are stored |
+| `WATCH_POLL_MS` | `0` | Poll files at this interval instead of using change events |
+| `DEBOUNCE_MS` | `150` | Wait after a file changes before reloading |
 | `ALLOWED_HOSTS` | empty | Extra hostnames accepted in the Host header |
-| `MAX_FILE_BYTES` | `2097152` | Largest project file the app will read or write |
+| `MAX_FILE_BYTES` | `2097152` | Largest project file read or written |
 | `MAX_BODY_BYTES` | `8388608` | Largest request body |
+
+## The project files
+
+The six files can sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten.
+
+The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The two Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
+
+The built-in **setup guide** in the app shows a complete working example per file and includes a prompt that makes an AI coding agent create and fill all six files for your repository — plus two skills that make it run the project through these boards from then on.

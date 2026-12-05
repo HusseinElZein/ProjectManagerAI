@@ -6,7 +6,7 @@ const render = (source: string) => renderMarkdown(source);
 describe('renderMarkdown', () => {
   it('renders GFM tables, task lists and Mermaid blocks', async () => {
     const html = await render('# Title\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n- [x] done\n\n```mermaid\nflowchart LR\n  A --> B\n```\n');
-    expect(html).toContain('<h1>Title</h1>');
+    expect(html).toContain('<h1 id="user-content-title">Title</h1>');
     expect(html).toContain('<table>');
     expect(html).toContain('<td>2</td>');
     expect(html).toContain('type="checkbox"');
@@ -59,6 +59,13 @@ describe('renderMarkdown', () => {
     expect(html).toContain('callout-title');
     expect(html).toContain('Watch out');
     expect(html).toContain('<strong>text</strong>');
+  });
+
+  it('gives headings sanitized ids so in-document links have targets', async () => {
+    const html = await render('## 1. Getting started\n\nSee [the next section](#2-details) and [the top](#1-getting-started).\n\n## 2. Details\n');
+    expect(html).toContain('<h2 id="user-content-1-getting-started"');
+    expect(html).toContain('<h2 id="user-content-2-details"');
+    expect(html).toContain('href="#2-details"');
   });
 
   it('renders mathematical notation', async () => {
