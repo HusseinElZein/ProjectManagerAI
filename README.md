@@ -13,7 +13,8 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/docker-available-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
+  <a href="https://github.com/HusseinElZein/ProjectManagerAI/releases/latest"><img src="https://img.shields.io/github/v/release/HusseinElZein/ProjectManagerAI?sort=semver" alt="GitHub release" /></a>
+  <a href="https://github.com/HusseinElZein/ProjectManagerAI/pkgs/container/projectmanagerai"><img src="https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white" alt="Docker image on GHCR" /></a>
   <img src="https://img.shields.io/badge/storage-files%20in%20your%20repo-8ab4f8" alt="Storage: files in your repo" />
   <img src="https://img.shields.io/badge/architecture-local--first-34d399" alt="Local-first" />
   <img src="https://img.shields.io/badge/AI-independent-a78bfa" alt="AI independent" />
@@ -29,17 +30,27 @@
 
 ## Quick start
 
-Click a block to copy it, paste it into your terminal, and you're running:
+**Docker (recommended)** — one command, no clone, no build. Click a block to copy it, paste it into your terminal, and you're running:
+
+```sh
+docker run -d --name project-manager \
+  -p 127.0.0.1:8090:8090 \
+  -v ~:/projects \
+  -v project-manager-data:/data \
+  ghcr.io/husseinelzein/projectmanagerai:latest
+```
+
+Then open <http://127.0.0.1:8090>, click **Projects → Browse…**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
+
+> **Prefer Docker Compose or building from source?** Clone the repo and use `docker compose up -d --build` — see [Run it](#run-it).
+
+**Or clone and run:**
 
 ```sh
 git clone https://github.com/HusseinElZein/ProjectManagerAI.git
 cd ProjectManagerAI
 docker compose up -d --build
 ```
-
-Then open <http://127.0.0.1:8090>, click **Projects → Browse…**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
-
-> **Prefer to skip the clone?** A published Docker image is planned — once it's on GHCR, `docker compose` will pull it directly and the clone step disappears.
 ## What it does
 
 Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, an architecture map and a technical report** appear instantly. Everything is derived from six plain files that live in your repo, next to your code:
@@ -172,6 +183,8 @@ It is a lightweight, standalone, interactive project management application that
 ## Run it
 
 ### With Docker
+
+A prebuilt image is published on GHCR — `docker run` (see [Quick start](#quick-start)) needs nothing else. To build from source instead:
 
 ```sh
 docker compose up -d --build
