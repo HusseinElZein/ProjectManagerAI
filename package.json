@@ -1,6 +1,6 @@
 {
   "name": "project-manager-ai",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Local-first project management layer over plain files in Git repositories.",
   "license": "MIT",

@@ -260,7 +260,7 @@ Two different kinds of change:
 
 Append one item per run (ids RUN-1, RUN-2, …, newest last) when an actual test pass happened:
 
-- timestamp — ISO date-time of the run.
+- timestamp — ISO 8601 date-time of the run, with an explicit timezone suffix: 2026-12-05T14:20:00Z or 2026-12-05T14:20:00+01:00 — never a timezone-less date-time like 2026-12-05T00:00:00. A plain date (2026-12-05) is also valid.
 - testCase — a reference to the TEST_CASES item that was executed; split a big pass into several runs, one per case or area.
 - status — the result: passed, failed, blocked or skipped.
 - actualResult — Markdown recording what was actually done and seen: environment and scope ("staging, checkout flow"), setup state (database reset? keys present?), exact automated test numbers ("312 passed, 2 failed"), what PASSED and what FAILED, and for failures: symptom → root cause → the QA_BOARD item that tracks it.
@@ -269,6 +269,8 @@ Append one item per run (ids RUN-1, RUN-2, …, newest last) when an actual test
 Rule of thumb: if actualResult would be shorter than two sentences, it is not a run — it is a board update only.
 
 Honesty rule: record what was actually executed and observed. Never write "passed" for something only reasoned about. Distinguish evidence seen in a browser from evidence read from logs or a database.
+
+Format rule: the viewer validates the whole file and rejects it on any format violation. Date values must be a plain ISO date (2026-12-05) or a date-time with an explicit timezone suffix (2026-12-05T14:20:00Z or 2026-12-05T14:20:00+01:00) — never a timezone-less date-time (2026-12-05T00:00:00). After every edit, re-validate all the JSON files (parse and check every field value against the format) and only report done when they all pass.
 
 ## Updating the boards (every change, with or without a run)
 
@@ -323,7 +325,7 @@ THE SHAPE SHARED BY THE FOUR JSON FILES
 RULES
 
 - "enums" is optional. Each value: "value" (what items store, lowercase snake_case), "label" (display), "color" (one of: slate, gray, zinc, neutral, stone, red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose), optional "description", and optional "semantic" — exactly one of: completed (work finished), active (ongoing), blocked (waiting on something), passed, failed (for run statuses). Mark every value that means "finished" as completed and every "waiting on someone" value as blocked; the overview uses these meanings.
-- "fields" defines the columns besides "id" and "title". Types: "text" (string; "markdown": true to render as Markdown), "number", "date" (ISO string such as "2026-12-05" or "2026-12-05T15:30:00Z"), "enum" (requires "enum": "<enum name in this file>" or "OTHER_FILE.json#<name>" to reuse another file's enum, e.g. "QA_BOARD.json#priority"), "reference" (value shape { "document": "KANBAN", "id": "TASK-1" }; "document": "<KIND>" restricts the link to that file). Every field may also have "label" and "required": true.
+- "fields" defines the columns besides "id" and "title". Types: "text" (string; "markdown": true to render as Markdown), "number", "date" (ISO string: a plain date "2026-12-05", or a date-time with an explicit timezone suffix "2026-12-05T15:30:00Z" / "2026-12-05T15:30:00+01:00" — a timezone-less date-time such as "2026-12-05T00:00:00" is INVALID and the whole file is rejected), "enum" (requires "enum": "<enum name in this file>" or "OTHER_FILE.json#<name>" to reuse another file's enum, e.g. "QA_BOARD.json#priority"), "reference" (value shape { "document": "KANBAN", "id": "TASK-1" }; "document": "<KIND>" restricts the link to that file). Every field may also have "label" and "required": true.
 - "items": one object per row. Required: "id" (letters/digits then a dash and number, e.g. TASK-1, QA-3, TC-12 — unique within the file and stable forever; never renumber later) and "title". Then one property per field. An omitted optional field is fine.
 - "view": "groupBy" names the enum field whose values become the board columns; "cardFields" lists the fields shown on a card. "enums", "fields" and "view" are optional but strongly recommended.
 - No properties beyond this shape, no comments, valid JSON that parses. An enum field's value must be a declared value; a reference must point to an existing item id in the target file.
@@ -407,7 +409,7 @@ Two different kinds of change:
 
 Writing a run entry in QA_RUNS.json — append one item per run (ids RUN-1, RUN-2, …, newest last) when an actual test pass happened:
 
-- timestamp — ISO date-time of the run.
+- timestamp — ISO 8601 date-time of the run, with an explicit timezone suffix: 2026-12-05T14:20:00Z or 2026-12-05T14:20:00+01:00 — never a timezone-less date-time like 2026-12-05T00:00:00. A plain date (2026-12-05) is also valid.
 - testCase — a reference to the TEST_CASES item that was executed; split a big pass into several runs, one per case or area.
 - status — the result: passed, failed, blocked or skipped.
 - actualResult — Markdown recording what was actually done and seen: environment and scope ("staging, checkout flow"), setup state (database reset? keys present?), exact automated test numbers ("312 passed, 2 failed"), what PASSED and what FAILED, and for failures: symptom → root cause → the QA_BOARD item that tracks it.
@@ -415,6 +417,7 @@ Writing a run entry in QA_RUNS.json — append one item per run (ids RUN-1, RUN-
 
 Rule of thumb: if actualResult would be shorter than two sentences, it is not a run — it is a board update only.
 Honesty rule: record what was actually executed and observed. Never write "passed" for something only reasoned about. Distinguish evidence seen in a browser from evidence read from logs or a database.
+Format rule: the viewer validates the whole file and rejects it on any format violation. Date values must be a plain ISO date (2026-12-05) or a date-time with an explicit timezone suffix (2026-12-05T14:20:00Z or 2026-12-05T14:20:00+01:00) — never a timezone-less date-time (2026-12-05T00:00:00). After every edit, re-validate all the JSON files (parse and check every field value against the format) and only report done when they all pass.
 
 Updating the boards (every change, with or without a run):
 
@@ -438,6 +441,7 @@ VERIFY BEFORE FINISHING
 - Every enum value used by an item is declared in that file's (or the referenced file's) enums.
 - Every reference points to an existing item id in the target file.
 - Every required field is present on every item.
+- Every date field is a valid ISO date or a date-time WITH a timezone suffix (Z or +01:00) — a timezone-less date-time such as 2026-12-05T00:00:00 makes the viewer reject the whole file.
 - The six files are inside the ProjectManagerAi folder, and the two skill files are in the agent's own skills location.
 - Commit the repository.`;
 
