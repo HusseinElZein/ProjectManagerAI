@@ -123,6 +123,22 @@ dialog.pm-dialog > div > footer {
   border-top-color: #1e1e22;
 }
 
+/* Toast copy that floats above the native dialog top layer. A manual popover
+   joins the top layer when shown, so toasts stay visible over open dialogs.
+   Fixed positioning inside the popover keeps them in the viewport corner. */
+.pm-toast-popover {
+  margin: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  inset: auto;
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+}
+
 /* Enum colors are data, so they map to a fixed palette of "tone" classes.
    Backgrounds are vivid enough to read as color on the near-black surface. */
 .tone {
