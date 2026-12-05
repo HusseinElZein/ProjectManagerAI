@@ -11,6 +11,12 @@
   No database. No cloud. No accounts. Just the files you already have.
 </p>
 
+<p align="center">
+  Made by <strong>Hussein El-Zein</strong>&nbsp;·
+  <a href="https://github.com/HusseinElZein">GitHub</a>&nbsp;·
+  <a href="https://dk.linkedin.com/in/hussein-el-zein-0656b7228">LinkedIn</a>
+</p>
+
 <br />
 
 ## What it does
@@ -312,3 +318,9 @@ flowchart LR
 > [!warning] Debt
 > The ledger export scans the whole table — tracked as TASK-5.
 ````
+
+## License
+
+Free to use under the [MIT License](LICENSE).
+
+Made by **Hussein El-Zein** — [GitHub (@HusseinElZein)](https://github.com/HusseinElZein) · [LinkedIn](https://dk.linkedin.com/in/hussein-el-zein-0656b7228)

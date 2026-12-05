@@ -168,26 +168,33 @@
       <!-- Edge fades and arrow buttons: the board is wider than the screen, and it should show. -->
       {#if !boardAtStart}
         <div class="pointer-events-none absolute inset-y-0 -left-1 z-10 w-10 bg-gradient-to-r from-surface to-transparent" aria-hidden="true"></div>
-        <button
-          class="absolute top-40 -left-1 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
-          type="button"
-          aria-label="Scroll the board left"
-          onclick={() => scrollBoard(-1)}
-        >
-          <Icon name="chevron-left" />
-        </button>
       {/if}
       {#if !boardAtEnd}
         <div class="pointer-events-none absolute inset-y-0 -right-1 z-10 w-10 bg-gradient-to-l from-surface to-transparent" aria-hidden="true"></div>
-        <button
-          class="absolute top-40 -right-1 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
-          type="button"
-          aria-label="Scroll the board right"
-          onclick={() => scrollBoard(1)}
-        >
-          <Icon name="chevron-right" />
-        </button>
       {/if}
+      <!-- The arrows ride along: sticky to the top of the screen while the board is on it. -->
+      <div class="pointer-events-none sticky top-20 z-20 h-0">
+        {#if !boardAtStart}
+          <button
+            class="pointer-events-auto absolute -left-1 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+            type="button"
+            aria-label="Scroll the board left"
+            onclick={() => scrollBoard(-1)}
+          >
+            <Icon name="chevron-left" />
+          </button>
+        {/if}
+        {#if !boardAtEnd}
+          <button
+            class="pointer-events-auto absolute -right-1 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+            type="button"
+            aria-label="Scroll the board right"
+            onclick={() => scrollBoard(1)}
+          >
+            <Icon name="chevron-right" />
+          </button>
+        {/if}
+      </div>
       <div
         class="scroll-x -mb-2 flex gap-3 overflow-x-auto pb-3"
         role="list"

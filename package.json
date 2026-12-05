@@ -32,5 +32,10 @@
   },
   "overrides": {
     "katex": "^0.19.1"
+  },
+  "author": {
+    "name": "Hussein El-Zein",
+    "github": "https://github.com/HusseinElZein",
+    "linkedin": "https://dk.linkedin.com/in/hussein-el-zein-0656b7228"
   }
 }
