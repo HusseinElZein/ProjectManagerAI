@@ -466,6 +466,18 @@ VERIFY BEFORE FINISHING
   };
 </script>
 
+{#snippet codeBox(text: string, what: string, label: string, maxHeight = 'max-h-72')}
+  <!-- The copy button sits in its own row above the text so it never covers it. -->
+  <div>
+    <div class="mb-1.5 flex justify-end">
+      <button class="btn bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(text, what)}>
+        {copied === what ? 'Copied' : label}
+      </button>
+    </div>
+    <pre class="{maxHeight} overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{text}</pre>
+  </div>
+{/snippet}
+
 <Modal title="Setting up a project" {onClose} width="max-w-3xl">
   <div class="space-y-6">
     <section>
@@ -526,12 +538,7 @@ VERIFY BEFORE FINISHING
       {#each KINDS as kind (kind)}
         <details class="mt-2">
           <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">{EXAMPLE_LABEL[kind]}</summary>
-          <div class="relative mt-2">
-            <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{EXAMPLES[kind]}</pre>
-            <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(EXAMPLES[kind], `ex-${kind}`)}>
-              {copied === `ex-${kind}` ? 'Copied' : 'Copy example'}
-            </button>
-          </div>
+          <div class="mt-2">{@render codeBox(EXAMPLES[kind], `ex-${kind}`, 'Copy example')}</div>
         </details>
       {/each}
     </section>
@@ -545,31 +552,16 @@ VERIFY BEFORE FINISHING
         fields to whatever fits the project, creates the two skills that make it manage the project through these files,
         wires them into its instruction files, and verifies what it wrote.
       </p>
-      <div class="relative mt-3">
-        <pre class="max-h-96 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{aiPrompt}</pre>
-        <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(aiPrompt, 'prompt')}>
-          {copied === 'prompt' ? 'Copied' : 'Copy prompt'}
-        </button>
-      </div>
+      <div class="mt-3">{@render codeBox(aiPrompt, 'prompt', 'Copy prompt', 'max-h-96')}</div>
 
       <h4 class="mt-4 text-xs font-semibold text-neutral-200">The two skills the prompt creates (also copyable on their own)</h4>
       <details class="mt-2">
         <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">pm-boards — read and track everything through the boards</summary>
-        <div class="relative mt-2">
-          <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{SKILL_READ}</pre>
-          <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(SKILL_READ, 'skill-read')}>
-            {copied === 'skill-read' ? 'Copied' : 'Copy skill'}
-          </button>
-        </div>
+        <div class="mt-2">{@render codeBox(SKILL_READ, 'skill-read', 'Copy skill')}</div>
       </details>
       <details class="mt-2">
         <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">pm-boards-update — log runs and keep the boards true</summary>
-        <div class="relative mt-2">
-          <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{SKILL_UPDATE}</pre>
-          <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(SKILL_UPDATE, 'skill-update')}>
-            {copied === 'skill-update' ? 'Copied' : 'Copy skill'}
-          </button>
-        </div>
+        <div class="mt-2">{@render codeBox(SKILL_UPDATE, 'skill-update', 'Copy skill')}</div>
       </details>
     </section>
 
