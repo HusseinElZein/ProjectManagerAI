@@ -34,7 +34,17 @@ test('linking a folder opens it and the folder is remembered after a reload', as
     })
     .toBeLessThan(4);
 
-  await dialog.getByRole('textbox', { name: 'Link a folder' }).fill(containerPath);
+  // Link through the folder picker instead of typing: browse from the roots down to the project.
+  await dialog.getByRole('button', { name: 'Browse…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a folder' });
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: 'All drives / starting points' }).click();
+  await picker.getByRole('button', { name: '/', exact: true }).click();
+  await picker.getByRole('button', { name: 'projects' }).click();
+  await picker.getByRole('button', { name: 'sample' }).click();
+  await expect(picker.locator('code')).toHaveText('/projects/sample');
+  await picker.getByRole('button', { name: 'Use this folder' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Link a folder' })).toHaveValue(containerPath);
   await dialog.getByRole('button', { name: 'Link', exact: true }).click();
 
   await expect(page).toHaveURL(/\/p\/sample\/overview$/);
@@ -150,6 +160,40 @@ test('removing a project forgets the folder and leaves its files alone', async (
   expect((await fs.readdir(projectDir)).sort()).toEqual(['AI_ARCHITECTURE_MAP.md', 'KANBAN.json', 'QA_BOARD.json', 'QA_RUNS.json', 'TECHNICAL_REPORT.md', 'TEST_CASES.json']);
   const kanban = await readJson('KANBAN.json');
   expect(kanban.items.some((item: any) => item.id === 'TASK-E2E')).toBe(true);
+});
+
+test('the folder picker survives a folder deleted behind it and navigates up', async ({ page }) => {
+  const ghost = path.join(hostDir, 'ghost');
+  await fs.mkdir(ghost, { recursive: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Projects' });
+  await dialog.getByRole('button', { name: 'Browse…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a folder' });
+  await expect(picker).toBeVisible();
+
+  // An empty folder says so.
+  await picker.getByRole('button', { name: 'All drives / starting points' }).click();
+  await picker.getByRole('button', { name: '/', exact: true }).click();
+  await picker.getByRole('button', { name: 'projects' }).click();
+  await picker.getByRole('button', { name: 'sample' }).click();
+  // The listing shows ghost; it vanishes on disk while the list is on screen.
+  await expect(picker.getByRole('button', { name: 'ghost' })).toBeVisible();
+  await fs.rm(ghost, { recursive: true, force: true });
+  // Clicking the stale entry reports the problem instead of crashing…
+  await picker.getByRole('button', { name: 'ghost' }).click();
+  const alert = picker.getByRole('alert');
+  await expect(alert).toContainText('No folder was found');
+  await alert.getByRole('button', { name: 'Go up one level' }).click();
+  // …and re-lists the parent, where ghost is gone and the real folders remain.
+  await expect(picker.getByRole('button', { name: 'ProjectManagerAi' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'ghost' })).toHaveCount(0);
+
+  // Up navigation lands on the parent, and Cancel closes without choosing.
+  await picker.getByRole('button', { name: 'Up one level' }).click();
+  await expect(picker.locator('code')).toHaveText('/projects');
+  await picker.getByRole('button', { name: 'Cancel' }).click();
+  await expect(picker).toBeHidden();
 });
 
 test('an unknown project in the URL falls back to the start screen', async ({ page }) => {

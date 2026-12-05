@@ -3,6 +3,7 @@
   import { store } from '../store.svelte.js';
   import { notifySuccess } from '../toasts.svelte.js';
   import Confirm from './Confirm.svelte';
+  import FolderBrowserDialog from './FolderBrowserDialog.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
   import SetupGuide from './SetupGuide.svelte';
@@ -13,6 +14,7 @@
   let busy = $state(false);
   let removing = $state<{ id: string; name: string } | null>(null);
   let guideOpen = $state(false);
+  let browsing = $state(false);
 
   const example = 'C:\\Users\\you\\projects\\checkout-service';
 
@@ -51,7 +53,10 @@
     >
       <label class="label" for="pm-link-path">Link a folder</label>
       <div class="flex gap-2">
-        <input id="pm-link-path" class="input font-mono text-xs" placeholder={example} bind:value={path} disabled={busy} required autocomplete="off" spellcheck="false" />
+        <input id="pm-link-path" class="input min-w-0 flex-1 font-mono text-xs" placeholder={example} bind:value={path} disabled={busy} required autocomplete="off" spellcheck="false" />
+        <button class="btn shrink-0" type="button" disabled={busy} onclick={() => (browsing = true)} title="Browse folders">
+          <Icon name="search" size={14} />Browse…
+        </button>
         <button class="btn btn-primary shrink-0" type="submit" disabled={busy || path.trim() === ''}>
           <Icon name="plus" />{busy ? 'Linking…' : 'Link'}
         </button>
@@ -93,6 +98,10 @@
     </div>
   </div>
 </Modal>
+
+{#if browsing}
+  <FolderBrowserDialog initialPath={path} onChoose={(chosen) => { path = chosen; browsing = false; }} onClose={() => (browsing = false)} />
+{/if}
 
 {#if guideOpen}
   <SetupGuide onClose={() => (guideOpen = false)} />

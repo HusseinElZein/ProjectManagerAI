@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { ALL_DOCUMENT_KINDS, JSON_DOCUMENT_KINDS, isJsonDocumentKind, type DocumentKind, type JsonDocumentKind } from '@pm/core';
 import { badRequest, notFound } from './errors.js';
+import { listDirectory } from './browse.js';
 import { findCandidates } from './projects.js';
 import type { PreferenceStore } from './prefs.js';
 import type { ProjectHub } from './store.js';
@@ -83,6 +84,16 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
   const { hub, prefs } = ctx;
 
   app.get('/api/health', async () => ({ status: 'ok' }));
+
+  /** Directory listing for the folder picker. Names only, no file contents. */
+  app.get('/api/fs', async (request) => {
+    const { path: folder, roots: rootsParam } = parse(
+      z.object({ path: z.string().max(4096).optional(), roots: z.enum(['1', 'true']).optional() }),
+      request.query,
+      'query',
+    );
+    return listDirectory(folder, rootsParam !== undefined);
+  });
 
   app.get('/api/projects', async () => listProjects(hub));
 

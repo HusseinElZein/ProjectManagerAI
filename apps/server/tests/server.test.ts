@@ -152,6 +152,78 @@ describe('linked folders', () => {
     expect((await snapshot('beta')).files.KANBAN.status).toBe('missing');
     await expect(fs.access(path.join(beta, 'KANBAN.json'))).rejects.toThrow();
   });
+
+  it('lists directories for the folder picker, without exposing files', async () => {
+    await fs.mkdir(path.join(alpha, 'sub', 'deeper'), { recursive: true });
+    await fs.writeFile(path.join(alpha, 'sub', 'KANBAN.json'), EMPTY);
+    await fs.writeFile(path.join(alpha, 'notes.txt'), 'secret');
+
+    // Without a path the listing starts in the user's home folder; ?roots=1 lists the drives.
+    const start = await call('GET', '/api/fs');
+    expect(start.status).toBe(200);
+    expect(start.body.path.replace(/\\/g, '/').toLowerCase()).toBe((await fs.realpath(os.homedir())).replace(/\\/g, '/').toLowerCase());
+
+    const roots = await call('GET', '/api/fs?roots=1');
+    expect(roots.status).toBe(200);
+    expect(roots.body.path).toBeNull();
+    expect(roots.body.entries.length).toBeGreaterThan(0);
+
+    const listed = await call('GET', `/api/fs?path=${encodeURIComponent(alpha)}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.path.replace(/\\/g, '/')).toBe(alpha.replace(/\\/g, '/'));
+    expect(listed.body.parent).toBeTruthy();
+    const names = listed.body.entries.map((entry: { name: string }) => entry.name);
+    expect(names).toContain('sub');
+    expect(names).not.toContain('notes.txt');
+
+    const deeper = await call('GET', `/api/fs?path=${encodeURIComponent(path.join(alpha, 'sub'))}`);
+    expect(deeper.body.entries.map((entry: { name: string }) => entry.name)).toEqual(['deeper']);
+
+    expect((await call('GET', `/api/fs?path=${encodeURIComponent(path.join(alpha, 'notes.txt'))}`)).status).toBe(400);
+    expect((await call('GET', '/api/fs?path=%2Fdefinitely%2Fmissing')).status).toBe(404);
+  });
+
+  it('handles traversal, encoded paths, spaces and huge folders when browsing', async () => {
+    // Traversal is resolved to the real folder, not treated as an escape.
+    const viaParent = await call('GET', `/api/fs?path=${encodeURIComponent(path.join(alpha, 'sub', '..', '.'))}`);
+    expect(viaParent.status).toBe(200);
+    expect(viaParent.body.path.replace(/\\/g, '/')).toBe(alpha.replace(/\\/g, '/'));
+
+    // Folder names with spaces and dots round-trip.
+    const spaced = path.join(alpha, 'with space & dots...');
+    await fs.mkdir(spaced, { recursive: true });
+    const listed = await call('GET', `/api/fs?path=${encodeURIComponent(alpha)}`);
+    expect(listed.body.entries.map((entry: { name: string }) => entry.name)).toContain('with space & dots...');
+    const inside = await call('GET', `/api/fs?path=${encodeURIComponent(spaced)}`);
+    expect(inside.status).toBe(200);
+    expect(inside.body.entries).toEqual([]);
+
+    // The entry cap protects the browser from a giant folder.
+    const huge = path.join(root, 'huge');
+    await fs.mkdir(huge, { recursive: true });
+    const total = 2100;
+    for (let batch = 0; batch < total; batch += 200) {
+      await Promise.all(
+        Array.from({ length: Math.min(200, total - batch) }, (_, index) =>
+          fs.mkdir(path.join(huge, `d${String(batch + index).padStart(5, '0')}`), { recursive: true }),
+        ),
+      );
+    }
+    const capped = await call('GET', `/api/fs?path=${encodeURIComponent(huge)}`);
+    expect(capped.body.entries).toHaveLength(2000);
+
+    // A symlinked folder is listed and resolves to its target (skipped on Windows, where it needs admin rights).
+    if (process.platform !== 'win32') {
+      await fs.symlink(path.join(alpha, 'sub'), path.join(alpha, 'linked'), 'dir');
+      const withLink = await call('GET', `/api/fs?path=${encodeURIComponent(alpha)}`);
+      expect(withLink.body.entries.map((entry: { name: string }) => entry.name)).toContain('linked');
+    }
+
+    // Blank and repeated separators do not confuse the endpoint.
+    expect((await call('GET', '/api/fs?path=')).status).toBe(200);
+    expect((await call('GET', `/api/fs?path=${encodeURIComponent(alpha + path.sep)}`)).status).toBe(200);
+    expect((await call('GET', '/api/fs?path=..')).status).toBe(200);
+  }, 30000);
 });
 
 describe('initialization', () => {

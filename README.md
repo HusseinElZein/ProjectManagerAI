@@ -44,13 +44,8 @@ docker compose up -d --build
 Then open <http://127.0.0.1:8090>.
 
 - **A different port.** The app runs on `8090`. To use another one, run `PORT=3000 docker compose up -d --build` and open <http://127.0.0.1:3000>.
-- **Which folders the container can see.** The container only sees what you mount. By default the `projects` folder next to `compose.yaml` is mounted at `/projects`. To manage repositories that live elsewhere, point `PMAI_PROJECTS` at the folder that contains them:
-
-  ```sh
-  PMAI_PROJECTS=/home/you/repos docker compose up -d --build
-  ```
-
-- **How to link a folder.** Click **Projects**, enter the path *as the container sees it*, such as `/projects/my-project`, and click **Link**.
+- **Which folder on your PC the app can see.** The container only sees what you mount, and by default Compose mounts your Documents folder (`~/Documents` — Compose expands `~` to the home directory on Windows, macOS and Linux alike) at `/projects`. Nothing to configure: the folder picker starts in your Documents on any machine. To mount something else, override for one run (`PMAI_PROJECTS=~ docker compose up -d --build` mounts your whole home) or set `PMAI_PROJECTS` in the environment.
+- **How to link a folder.** Click **Projects**, then **Browse…** to click through to the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`, and click **Link**.
 - **Where the list of linked folders is kept.** In the `prefs` volume (a single JSON file at `/data/prefs.json`). Remove a project in the **Projects** dialog; that only forgets the folder and never changes its files. `docker compose down -v` also erases the list.
 - **Change detection.** Docker Desktop on Windows and macOS does not pass file changes from the host into the container, so the app polls the files every second (`WATCH_POLL_MS`). On Linux you can set `WATCH_POLL_MS=0` to use change events instead.
 - **Exposing it further.** The app reads and writes files on your disk and has no login. Keep it on `127.0.0.1`. If you put it behind a reverse proxy, pass the hostname it is served under with `ALLOWED_HOSTS=pm.example.com`.
