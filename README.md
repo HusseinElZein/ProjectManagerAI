@@ -33,7 +33,7 @@
 **Docker (recommended)** — one command, no clone, no build. Click a block to copy it, paste it into your terminal, and you're running:
 
 ```sh
-docker run -d --name project-manager \
+docker run --pull always -d --name project-manager \
   -p 127.0.0.1:8090:8090 \
   -v "~:/projects" \
   -v project-manager-data:/data \
