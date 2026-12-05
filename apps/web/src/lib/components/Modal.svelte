@@ -17,6 +17,8 @@
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
+  import ToastList from './ToastList.svelte';
+  import { openDialogs } from '../toasts.svelte.js';
 
   let {
     title,
@@ -39,9 +41,11 @@
   onMount(() => {
     dialog?.showModal();
     const unlock = lockPage();
+    openDialogs.count += 1;
     return () => {
       reporting = false;
       unlock();
+      openDialogs.count -= 1;
       try {
         dialog?.close();
       } catch {
@@ -49,18 +53,12 @@
       }
     };
   });
-
-  /** A click on the dimmed area around the dialog closes it, like the X button. */
-  function onBackdropClick(event: MouseEvent): void {
-    if (event.target === dialog) dialog?.close();
-  }
 </script>
 
 <dialog
   bind:this={dialog}
   class="pm-dialog {width} max-h-[88vh] w-[calc(100vw-2rem)] rounded-2xl p-0 text-ink"
   aria-label={title}
-  onclick={onBackdropClick}
   onclose={() => { if (reporting) onClose(); }}
 >
   <div class="flex max-h-[88vh] flex-col">
@@ -78,6 +76,11 @@
         {@render footer()}
       </footer>
     {/if}
+    <!-- Toasts shown inside the dialog: the dialog lives in the browser's top
+         layer, so a page-level toast would be hidden behind its backdrop. -->
+    <div class="pointer-events-none absolute right-4 bottom-4 z-10 w-80 max-w-[calc(100vw-2rem)]">
+      <ToastList />
+    </div>
   </div>
 </dialog>
 

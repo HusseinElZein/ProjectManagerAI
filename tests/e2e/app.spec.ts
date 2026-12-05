@@ -79,6 +79,36 @@ test('a task created on the board is written to KANBAN.json', async ({ page }) =
   expect(kanban.items.find((item: any) => item.id === 'TASK-E2E')?.title).toBe('Written by the end-to-end test');
 });
 
+test('a dialog stays open on backdrop clicks and shows each toast only once', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  await page.getByRole('button', { name: 'New task' }).click();
+  const editor = page.getByRole('dialog', { name: /New item/ });
+  await expect(editor).toBeVisible();
+
+  await page.mouse.click(10, 450);
+  await expect(editor).toBeVisible();
+
+  await editor.getByLabel(/^ID/).fill('TASK-TOAST');
+  await editor.getByLabel(/^Title/).fill('Toast placement test');
+  await editor.getByRole('button', { name: 'Create', exact: true }).click();
+  const toast = page.getByRole('status').filter({ hasText: 'TASK-TOAST created' });
+  await expect(toast).toBeVisible();
+
+  await page.getByRole('button', { name: 'New task' }).click();
+  const nextEditor = page.getByRole('dialog', { name: /New item/ });
+  await expect(nextEditor.getByRole('status').filter({ hasText: 'TASK-TOAST created' })).toBeVisible();
+  await expect(toast).toHaveCount(1);
+  await nextEditor.getByRole('button', { name: 'Close dialog' }).click();
+
+  await page.getByRole('button', { name: 'TASK-TOAST: Toast placement test' }).click();
+  const view = page.getByRole('dialog', { name: 'TASK-TOAST · Toast placement test' });
+  await view.getByRole('button', { name: 'Delete' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete TASK-TOAST?' });
+  await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(view).toBeHidden();
+  await expect(page.getByRole('button', { name: 'TASK-TOAST: Toast placement test' })).toHaveCount(0);
+});
+
 test('editing a task changes the file', async ({ page }) => {
   await page.goto('/#/p/sample/kanban');
   await page.getByRole('button', { name: 'Edit TASK-E2E' }).click({ force: true });
