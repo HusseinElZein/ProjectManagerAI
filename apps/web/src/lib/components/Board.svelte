@@ -176,7 +176,7 @@
       <div class="pointer-events-none sticky top-20 z-20 h-0">
         {#if !boardAtStart}
           <button
-            class="pointer-events-auto absolute -left-1 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+            class="pointer-events-auto absolute -left-1 top-24 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
             type="button"
             aria-label="Scroll the board left"
             onclick={() => scrollBoard(-1)}
@@ -186,7 +186,7 @@
         {/if}
         {#if !boardAtEnd}
           <button
-            class="pointer-events-auto absolute -right-1 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
+            class="pointer-events-auto absolute -right-1 top-24 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/90 text-neutral-200 shadow-lg transition hover:bg-neutral-700"
             type="button"
             aria-label="Scroll the board right"
             onclick={() => scrollBoard(1)}
