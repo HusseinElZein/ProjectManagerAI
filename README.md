@@ -196,7 +196,7 @@ Open <http://127.0.0.1:8090>.
 - **A different port:** `PORT=3000 docker compose up -d --build` → <http://127.0.0.1:3000>.
 - **Link a folder:** click **Projects**, then **Browse…** to click through to the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`.
 - **Remembered everywhere:** the list of linked folders is kept in a small JSON file in the `prefs` volume. It survives restarts and rebuilds; `docker compose down -v` erases it.
-- **Change detection:** Docker Desktop on Windows/macOS does not pass file changes into the container, so the app polls the files every second (`WATCH_POLL_MS`). On Linux, set `WATCH_POLL_MS=0` to use change events.
+- **Change detection:** the app polls files every second by default so edits appear even on systems that drop file-change notifications. On Linux, set `WATCH_POLL_MS=0` to rely on native change events instead.
 - **Keep it local:** the app writes to your disk and has no login — keep it on `127.0.0.1`. Behind a reverse proxy, pass `ALLOWED_HOSTS=pm.example.com`.
 
 <details>
@@ -214,7 +214,7 @@ Open the in-app **setup guide**: it shows the complete file format, a working ex
 | `PORT` | `8090` | Port to listen on |
 | `HOST` | `0.0.0.0` | Address to bind; set `127.0.0.1` to refuse other machines |
 | `PREFS_FILE` | `data/prefs.json` | Where linked folders are stored |
-| `WATCH_POLL_MS` | `0` | Poll files at this interval instead of using change events |
+| `WATCH_POLL_MS` | `1000` | Poll files at this interval as a fallback for missed change events; set to `0` to disable polling |
 | `DEBOUNCE_MS` | `150` | Wait after a file changes before reloading |
 | `ALLOWED_HOSTS` | empty | Extra hostnames accepted in the Host header |
 | `MAX_FILE_BYTES` | `2097152` | Largest project file read or written |

@@ -14,16 +14,16 @@ export interface Config {
   maxBodyBytes: number;
   /** Time to wait after the last file event before re-reading a project. */
   debounceMs: number;
-  /** Poll files at this interval instead of waiting for OS events. 0 turns polling off. */
+  /** Poll files at this interval as a fallback for missed OS events. 0 turns polling off. */
   watchPollMs: number;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-function intEnv(value: string | undefined, fallback: number): number {
+function intEnv(value: string | undefined, fallback: number, minimum = 1): number {
   if (value === undefined || value.trim() === '') return fallback;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed >= minimum ? parsed : fallback;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -44,6 +44,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxFileBytes: intEnv(env.MAX_FILE_BYTES, 2 * 1024 * 1024),
     maxBodyBytes: intEnv(env.MAX_BODY_BYTES, 8 * 1024 * 1024),
     debounceMs: intEnv(env.DEBOUNCE_MS, 150),
-    watchPollMs: intEnv(env.WATCH_POLL_MS, 0),
+    watchPollMs: intEnv(env.WATCH_POLL_MS, 1000, 0),
   };
 }

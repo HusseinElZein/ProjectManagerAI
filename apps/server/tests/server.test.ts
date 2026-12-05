@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { WebSocket } from 'ws';
 import { buildApp } from '../src/app.js';
 import { attachWebSocket } from '../src/ws.js';
-import type { Config } from '../src/config.js';
+import { loadConfig, type Config } from '../src/config.js';
 import type { ProjectHub, HubEvent, ProjectSnapshot } from '../src/store.js';
 
 const EMPTY = JSON.stringify({ enums: {}, fields: {}, items: [], view: {} });
@@ -48,6 +48,13 @@ async function waitFor<T>(probe: () => Promise<T | undefined | false>, timeoutMs
 function config(prefsFile: string): Config {
   return { host: '127.0.0.1', port: 0, prefsFile, staticDir: null, allowedHosts: ['pm.local'], maxFileBytes: 64 * 1024, maxBodyBytes: 64 * 1024, debounceMs: 30, watchPollMs: 0 };
 }
+
+describe('configuration', () => {
+  it('polls for missed file-change events by default and allows polling to be disabled', () => {
+    expect(loadConfig({}).watchPollMs).toBe(1000);
+    expect(loadConfig({ WATCH_POLL_MS: '0' }).watchPollMs).toBe(0);
+  });
+});
 
 beforeAll(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'pmai-'));
