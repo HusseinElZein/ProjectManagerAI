@@ -6,7 +6,8 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/core/package.json packages/core/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN npm ci
+# Retry flags make transient registry failures in CI non-fatal.
+RUN npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-timeout=300000
 
 COPY packages packages
 COPY apps apps
