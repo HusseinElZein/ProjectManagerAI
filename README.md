@@ -12,12 +12,32 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/docker-available-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
+  <img src="https://img.shields.io/badge/storage-files%20in%20your%20repo-8ab4f8" alt="Storage: files in your repo" />
+  <img src="https://img.shields.io/badge/architecture-local--first-34d399" alt="Local-first" />
+  <img src="https://img.shields.io/badge/AI-optional-a78bfa" alt="AI optional" />
+</p>
+
+<p align="center">
   Made by <strong>Hussein El-Zein</strong>&nbsp;·
   <a href="https://github.com/HusseinElZein">GitHub</a>&nbsp;·
   <a href="https://dk.linkedin.com/in/hussein-el-zein-0656b7228">LinkedIn</a>
 </p>
 
 <br />
+
+## Quick start
+
+Click a block to copy it, paste it into your terminal, and you're running:
+
+```sh
+git clone https://github.com/HusseinElZein/ProjectManagerAI.git
+cd ProjectManagerAI
+docker compose up -d --build
+```
+
+Then open <http://127.0.0.1:8090>, click **Projects → Browse…**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
 
 ## What it does
 
@@ -34,13 +54,68 @@ Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, 
 
 Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
 
+## Who it's for
+
+- **Developers who want lightweight project management** without signing up for yet another external service.
+- **Developers who want their project data version-controlled** — next to the code it describes, in the same commits, branches and reviews.
+- **Developers using AI coding agents** who want to see and steer what their agent is doing through real boards.
+- **Anyone who prefers local, self-hosted, privacy-conscious tools** — no cloud, no telemetry, no accounts.
+- **Individuals and teams** who want tasks, QA, test cases and technical documentation in one place without maintaining a separate system.
+
+AI is never required. Project Manager is a complete project management tool on its own — see [Use it your way](#use-it-your-way).
+
+## Use it your way
+
+**Manual project management.** Manage the entire project through the visual interface: create tasks, move cards, customize workflows, fields and statuses, track QA, run test cases and maintain documentation. No AI required.
+
+**AI-assisted project management.** Let your existing coding agent maintain the project files while you monitor progress, review its changes and manage priorities through the app.
+
+**Combined workflow.** You and your agent work on the same project files at the same time — the app updates live as either of you edits.
+
+> Built for developers. Enhanced by AI. Dependent on neither cloud services nor AI providers.
+> Whether you manage your project manually, collaborate with an AI coding agent, or combine both approaches, your repository remains the single source of truth.
+
+## Bring your own AI
+
+Project Manager ships **no AI model, no API keys and no provider lock-in**. It works with any coding agent that can read and edit local files — for example:
+
+- GitHub Copilot
+- Claude Code
+- Cursor
+- OpenAI Codex
+- Gemini CLI
+- OpenCode
+- …or any other file-capable coding agent
+
+The built-in **setup guide** (in the app) generates a ready-to-paste prompt that has your agent create and fill all six files for your repository, plus two reusable skills (`pm-boards` and `pm-boards-update`) that keep the agent working through the boards from then on.
+
+Don't use AI? Ignore this section entirely — the app is fully functional without it.
+
 ## Why it's smart
 
 - **The files are the database.** There is nothing to back up, export or migrate. Your project state lives where your code lives, so it version-controls, diffs and travels with the repo.
 - **It remembers your repositories** like a desktop Git client: link a folder once (by clicking through folders — no path typing) and it's there after every restart.
-- **It plays well with AI agents.** An AI that works in your repo can read and update the same boards. The built-in setup guide generates a ready-to-paste prompt that makes any coding agent set the whole project up — and skills that make it manage the project through the boards from then on.
+- **It plays well with AI agents** — if you want it to. An AI that works in your repo can read and update the same boards. The setup guide generates the prompt and skills that make this a one-paste setup.
 - **Nothing breaks silently.** Every edit is validated before it's written; a broken file is never overwritten — the app shows what's wrong, keeps the last good view, and recovers the moment the file is fixed. Files are saved atomically, so an interrupted write can't corrupt anything.
-- **Safe by design.** Runs locally, binds to loopback, no network calls. Refuses writes that would make documents invalid, and applies edits to the newest file content so concurrent changes don't clobber each other.
+- **Safe by design.** Runs locally, no network calls. Refuses writes that would make documents invalid, and applies edits to the newest file content so concurrent changes don't clobber each other.
+
+## Lightweight architecture
+
+The architecture is the product: it introduces no infrastructure you don't already have.
+
+- No database
+- No cloud dependency
+- No user accounts
+- No AI dependency — AI is optional
+- No API keys required by Project Manager
+- No external project management service
+- No AI execution or orchestration infrastructure
+- Project data lives directly inside your Git repository
+- Live synchronization between the app and the files on disk
+- Dynamic fields, enums, statuses and workflows — defined per project, in the files
+- One small self-hosted application, distributed through Docker
+
+Your project data stays portable, human-readable and version-controlled, forever.
 
 ## How it fits together
 
@@ -49,7 +124,7 @@ flowchart LR
     repo["📁 Your repository<br/>KANBAN.json · QA_BOARD.json<br/>TEST_CASES.json · QA_RUNS.json<br/>architecture + report (Markdown)"]
     app["🧭 Project Manager<br/>boards · lists · overview<br/>live updates · validated writes"]
     you(["👤 You"])
-    agent(["🤖 Your AI agent"])
+    agent(["🤖 Your AI agent (optional)"])
 
     you -- "click, drag, edit" --> app
     app -- "reads & watches live" --> repo
@@ -83,6 +158,16 @@ flowchart LR
 
 ![Setup guide](docs/screenshots/setup.png)
 
+## What it is not
+
+- Not an AI coding agent
+- Not an AI agent orchestration platform
+- Not an enterprise project management suite
+- Not a cloud-based collaboration service
+- Not a replacement for your existing coding agent
+
+It is a lightweight, standalone, interactive project management application that works directly with the files inside your Git repository. AI integration enhances the experience — it never becomes a dependency.
+
 ## Run it
 
 ### With Docker
@@ -100,6 +185,29 @@ Open <http://127.0.0.1:8090>.
 - **Change detection:** Docker Desktop on Windows/macOS does not pass file changes into the container, so the app polls the files every second (`WATCH_POLL_MS`). On Linux, set `WATCH_POLL_MS=0` to use change events.
 - **Keep it local:** the app writes to your disk and has no login — keep it on `127.0.0.1`. Behind a reverse proxy, pass `ALLOWED_HOSTS=pm.example.com`.
 
+<details>
+<summary><strong>Optional: connect your coding agent</strong></summary>
+
+Open the in-app **setup guide**: it shows the complete file format, a working example per file, and a ready-to-paste prompt that has your agent create all six files — plus the two `pm-boards` skills that keep the agent working through the boards from then on. This step is entirely optional; the app works fully without it.
+
+</details>
+
+<details>
+<summary><strong>Configuration reference</strong></summary>
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `8090` | Port to listen on |
+| `HOST` | `0.0.0.0` | Address to bind; set `127.0.0.1` to refuse other machines |
+| `PREFS_FILE` | `data/prefs.json` | Where linked folders are stored |
+| `WATCH_POLL_MS` | `0` | Poll files at this interval instead of using change events |
+| `DEBOUNCE_MS` | `150` | Wait after a file changes before reloading |
+| `ALLOWED_HOSTS` | empty | Extra hostnames accepted in the Host header |
+| `MAX_FILE_BYTES` | `2097152` | Largest project file read or written |
+| `MAX_BODY_BYTES` | `8388608` | Largest request body |
+
+</details>
+
 ### From source
 
 Requires Node.js 22.12 or newer.
@@ -114,210 +222,13 @@ Open <http://127.0.0.1:8090> and link a folder. Preferences land in `data/prefs.
 
 For development: `npm run dev` recompiles the server on change and serves the frontend with live reload at <http://127.0.0.1:5173>.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `8090` | Port to listen on |
-| `HOST` | `0.0.0.0` | Address to bind; set `127.0.0.1` to refuse other machines |
-| `PREFS_FILE` | `data/prefs.json` | Where linked folders are stored |
-| `WATCH_POLL_MS` | `0` | Poll files at this interval instead of using change events |
-| `DEBOUNCE_MS` | `150` | Wait after a file changes before reloading |
-| `ALLOWED_HOSTS` | empty | Extra hostnames accepted in the Host header |
-| `MAX_FILE_BYTES` | `2097152` | Largest project file read or written |
-| `MAX_BODY_BYTES` | `8388608` | Largest request body |
-
 ## The project files
 
 The six files can sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten.
 
 The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The two Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
 
-The built-in **setup guide** in the app shows a complete working example per file and includes a prompt that makes an AI coding agent create and fill all six files for your repository — plus two skills that make it run the project through these boards from then on.
-
-## Example files
-
-Minimal, complete versions of each file — copy them as a starting point and adjust freely.
-
-### `KANBAN.json`
-
-```json
-{
-  "enums": {
-    "status": [
-      { "value": "todo", "label": "To do", "color": "slate", "semantic": "active" },
-      { "value": "doing", "label": "Doing", "color": "blue", "semantic": "active" },
-      { "value": "blocked", "label": "Blocked", "color": "rose", "semantic": "blocked" },
-      { "value": "done", "label": "Done", "color": "emerald", "semantic": "completed" }
-    ],
-    "priority": [
-      { "value": "low", "label": "Low", "color": "slate" },
-      { "value": "high", "label": "High", "color": "amber" }
-    ]
-  },
-  "fields": {
-    "status": { "type": "enum", "enum": "status", "label": "Status" },
-    "priority": { "type": "enum", "enum": "priority", "label": "Priority" },
-    "description": { "type": "text", "markdown": true, "label": "Description" },
-    "qa": { "type": "reference", "document": "QA_BOARD", "label": "QA record" }
-  },
-  "items": [
-    {
-      "id": "TASK-1",
-      "title": "Add a health check endpoint",
-      "status": "doing",
-      "priority": "high",
-      "description": "Return **200** with the current revision."
-    }
-  ],
-  "view": { "groupBy": "status", "cardFields": ["priority"] }
-}
-```
-
-### `QA_BOARD.json`
-
-```json
-{
-  "enums": {
-    "status": [
-      { "value": "open", "label": "Open", "color": "rose", "semantic": "active" },
-      { "value": "investigating", "label": "Investigating", "color": "amber", "semantic": "active" },
-      { "value": "waiting", "label": "Waiting for information", "color": "orange", "semantic": "blocked" },
-      { "value": "verified", "label": "Verified fixed", "color": "emerald", "semantic": "completed" },
-      { "value": "wontfix", "label": "Won't fix", "color": "gray" }
-    ],
-    "severity": [
-      { "value": "minor", "label": "Minor", "color": "slate" },
-      { "value": "major", "label": "Major", "color": "amber" },
-      { "value": "critical", "label": "Critical", "color": "rose" }
-    ]
-  },
-  "fields": {
-    "status": { "type": "enum", "enum": "status", "label": "Status" },
-    "severity": { "type": "enum", "enum": "severity", "label": "Severity" },
-    "steps": { "type": "text", "markdown": true, "label": "Steps to reproduce" },
-    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
-  },
-  "items": [
-    {
-      "id": "QA-1",
-      "title": "Cart keeps a declined item",
-      "status": "open",
-      "severity": "critical",
-      "steps": "1. Pay with a declined card\n2. The item stays in the cart",
-      "task": { "document": "KANBAN", "id": "TASK-1" }
-    }
-  ],
-  "view": { "groupBy": "status", "cardFields": ["severity"] }
-}
-```
-
-### `TEST_CASES.json`
-
-```json
-{
-  "enums": {
-    "category": [
-      { "value": "checkout", "label": "Checkout", "color": "indigo" },
-      { "value": "payments", "label": "Payments", "color": "teal" }
-    ],
-    "priority": [
-      { "value": "high", "label": "High", "color": "amber" },
-      { "value": "low", "label": "Low", "color": "slate" }
-    ]
-  },
-  "fields": {
-    "category": { "type": "enum", "enum": "category", "label": "Category" },
-    "priority": { "type": "enum", "enum": "priority", "label": "Priority" },
-    "expectedResult": { "type": "text", "markdown": true, "label": "Expected result" },
-    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
-  },
-  "items": [
-    {
-      "id": "TC-1",
-      "title": "Successful card payment",
-      "category": "payments",
-      "priority": "high",
-      "expectedResult": "The cart is cleared and the order appears with status **paid**.",
-      "task": { "document": "KANBAN", "id": "TASK-1" }
-    }
-  ],
-  "view": { "groupBy": "category", "cardFields": ["priority"] }
-}
-```
-
-### `QA_RUNS.json`
-
-```json
-{
-  "enums": {
-    "status": [
-      { "value": "passed", "label": "Passed", "color": "emerald", "semantic": "passed" },
-      { "value": "failed", "label": "Failed", "color": "rose", "semantic": "failed" },
-      { "value": "blocked", "label": "Blocked", "color": "orange", "semantic": "blocked" },
-      { "value": "skipped", "label": "Skipped", "color": "gray" }
-    ]
-  },
-  "fields": {
-    "timestamp": { "type": "date", "label": "Timestamp", "required": true },
-    "status": { "type": "enum", "enum": "status", "label": "Result", "required": true },
-    "actualResult": { "type": "text", "markdown": true, "label": "Actual result" },
-    "testCase": { "type": "reference", "document": "TEST_CASES", "label": "Test case", "required": true },
-    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
-  },
-  "items": [
-    {
-      "id": "RUN-1",
-      "timestamp": "2026-12-05T14:20:00Z",
-      "status": "passed",
-      "actualResult": "Staging, checkout flow: cart cleared, order **paid**.",
-      "testCase": { "document": "TEST_CASES", "id": "TC-1" },
-      "task": { "document": "KANBAN", "id": "TASK-1" }
-    }
-  ]
-}
-```
-
-### `AI_ARCHITECTURE_MAP.md`
-
-````markdown
-# Architecture
-
-The service is a small HTTP API with a Postgres database.
-
-```mermaid
-flowchart LR
-  Client --> API --> Database
-  API --> Provider[Payment provider]
-```
-
-> [!note] Naming
-> "Intent" always means a payment intent.
-
-## Components
-
-- **API** — HTTP handlers, no business logic. Tracked in [[KANBAN|the task board]].
-- **Payments** — idempotency keys and retries. Risks in [[TECHNICAL_REPORT#Debt]].
-````
-
-### `TECHNICAL_REPORT.md`
-
-````markdown
-# Technical report
-
-## Decisions
-
-### Idempotency keys on payment intents
-**Status:** decided (TASK-1). Retries replay the stored response instead of charging twice.
-
-## Complexity
-
-| Area | Complexity | Reason |
-| --- | --- | --- |
-| Payments | High | Retries and idempotency |
-| Cart | Low | Plain CRUD |
-
-> [!warning] Debt
-> The ledger export scans the whole table — tracked as TASK-5.
-````
+Details live in [`docs/format.md`](docs/format.md), and a complete working project is in [`examples/demo-project`](examples/demo-project) — point the app at that folder to explore every feature immediately.
 
 ## License
 
