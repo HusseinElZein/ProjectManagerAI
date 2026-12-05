@@ -39,6 +39,7 @@ docker compose up -d --build
 
 Then open <http://127.0.0.1:8090>, click **Projects → Browse…**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
 
+> **Prefer to skip the clone?** A published Docker image is planned — once it's on GHCR, `docker compose` will pull it directly and the clone step disappears.
 ## What it does
 
 Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, an architecture map and a technical report** appear instantly. Everything is derived from six plain files that live in your repo, next to your code:
