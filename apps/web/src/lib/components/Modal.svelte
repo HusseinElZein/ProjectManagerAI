@@ -28,12 +28,19 @@
 
   let dialog: HTMLDialogElement | undefined = $state();
 
+  // When the component itself unmounts (e.g. ItemDialog swaps its view modal for
+  // the edit modal), the cleanup closes this dialog. That close is not the user
+  // closing it, so the onclose handler is detached first — otherwise the old
+  // modal's teardown would close the freshly opened one.
+  let reporting = true;
+
   // A native modal dialog traps focus and makes the rest inert; it does not stop
   // the wheel from scrolling the page behind it, so the page is locked here.
   onMount(() => {
     dialog?.showModal();
     const unlock = lockPage();
     return () => {
+      reporting = false;
       unlock();
       try {
         dialog?.close();
@@ -54,7 +61,7 @@
   class="pm-dialog {width} max-h-[88vh] w-[calc(100vw-2rem)] rounded-2xl p-0 text-ink"
   aria-label={title}
   onclick={onBackdropClick}
-  onclose={() => onClose()}
+  onclose={() => { if (reporting) onClose(); }}
 >
   <div class="flex max-h-[88vh] flex-col">
     <header class="flex items-center justify-between gap-4 border-b px-5 py-3.5">
