@@ -32,7 +32,9 @@
     { type: 'reference', value: '{ "document": "KANBAN", "id": "TASK-1" }', options: '"document": "KANBAN" restricts the link to that file' },
   ];
 
-  const EXAMPLE = `{
+  /** A complete, valid example per file. */
+  const EXAMPLES: Record<DocumentKind, string> = {
+    KANBAN: `{
   "enums": {
     "status": [
       { "value": "todo", "label": "To do", "color": "slate", "semantic": "active" },
@@ -61,13 +63,233 @@
     }
   ],
   "view": { "groupBy": "status", "cardFields": ["priority"] }
-}`;
+}`,
+    QA_BOARD: `{
+  "enums": {
+    "status": [
+      { "value": "open", "label": "Open", "color": "rose", "semantic": "active" },
+      { "value": "investigating", "label": "Investigating", "color": "amber", "semantic": "active" },
+      { "value": "waiting", "label": "Waiting for information", "color": "orange", "semantic": "blocked" },
+      { "value": "verified", "label": "Verified fixed", "color": "emerald", "semantic": "completed" },
+      { "value": "wontfix", "label": "Won't fix", "color": "gray" }
+    ],
+    "severity": [
+      { "value": "minor", "label": "Minor", "color": "slate" },
+      { "value": "major", "label": "Major", "color": "amber" },
+      { "value": "critical", "label": "Critical", "color": "rose" }
+    ]
+  },
+  "fields": {
+    "status": { "type": "enum", "enum": "status", "label": "Status" },
+    "severity": { "type": "enum", "enum": "severity", "label": "Severity" },
+    "steps": { "type": "text", "markdown": true, "label": "Steps to reproduce" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "QA-1",
+      "title": "Cart keeps a declined item",
+      "status": "open",
+      "severity": "critical",
+      "steps": "1. Pay with a declined card\\n2. The item stays in the cart",
+      "task": { "document": "KANBAN", "id": "TASK-1" }
+    }
+  ],
+  "view": { "groupBy": "status", "cardFields": ["severity"] }
+}`,
+    TEST_CASES: `{
+  "enums": {
+    "category": [
+      { "value": "checkout", "label": "Checkout", "color": "indigo" },
+      { "value": "payments", "label": "Payments", "color": "teal" }
+    ],
+    "priority": [
+      { "value": "high", "label": "High", "color": "amber" },
+      { "value": "low", "label": "Low", "color": "slate" }
+    ]
+  },
+  "fields": {
+    "category": { "type": "enum", "enum": "category", "label": "Category" },
+    "priority": { "type": "enum", "enum": "priority", "label": "Priority" },
+    "expectedResult": { "type": "text", "markdown": true, "label": "Expected result" },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "TC-1",
+      "title": "Successful card payment",
+      "category": "payments",
+      "priority": "high",
+      "expectedResult": "The cart is cleared and the order appears with status **paid**.",
+      "task": { "document": "KANBAN", "id": "TASK-1" }
+    }
+  ],
+  "view": { "groupBy": "category", "cardFields": ["priority"] }
+}`,
+    QA_RUNS: `{
+  "enums": {
+    "status": [
+      { "value": "passed", "label": "Passed", "color": "emerald", "semantic": "passed" },
+      { "value": "failed", "label": "Failed", "color": "rose", "semantic": "failed" },
+      { "value": "blocked", "label": "Blocked", "color": "orange", "semantic": "blocked" },
+      { "value": "skipped", "label": "Skipped", "color": "gray" }
+    ]
+  },
+  "fields": {
+    "timestamp": { "type": "date", "label": "Timestamp", "required": true },
+    "status": { "type": "enum", "enum": "status", "label": "Result", "required": true },
+    "actualResult": { "type": "text", "markdown": true, "label": "Actual result" },
+    "testCase": { "type": "reference", "document": "TEST_CASES", "label": "Test case", "required": true },
+    "task": { "type": "reference", "document": "KANBAN", "label": "Task" }
+  },
+  "items": [
+    {
+      "id": "RUN-1",
+      "timestamp": "2026-12-05T14:20:00Z",
+      "status": "passed",
+      "actualResult": "Staging, checkout flow: cart cleared, order **paid**.",
+      "testCase": { "document": "TEST_CASES", "id": "TC-1" }
+    }
+  ]
+}`,
+    AI_ARCHITECTURE_MAP: [
+      '# Architecture',
+      '',
+      'The service is a small HTTP API with a Postgres database.',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  Client --> API --> Database',
+      '  API --> Provider[Payment provider]',
+      '```',
+      '',
+      '> [!note] Naming',
+      '> "Intent" always means a payment intent.',
+      '',
+      '## Components',
+      '',
+      '- **API** — HTTP handlers, no business logic. Tracked in [[KANBAN|the task board]].',
+      '- **Payments** — idempotency keys and retries. Risks in [[TECHNICAL_REPORT#Debt]].',
+      '',
+    ].join('\n'),
+    TECHNICAL_REPORT: [
+      '# Technical report',
+      '',
+      '## Decisions',
+      '',
+      '### Idempotency keys on payment intents',
+      '**Status:** decided (TASK-1). Retries replay the stored response instead of charging twice.',
+      '',
+      '## Complexity',
+      '',
+      '| Area | Complexity | Reason |',
+      '| --- | --- | --- |',
+      '| Payments | High | Retries and idempotency |',
+      '| Cart | Low | Plain CRUD |',
+      '',
+      '> [!warning] Debt',
+      '> The ledger export scans the whole table — tracked as TASK-5.',
+      '',
+    ].join('\n'),
+  };
+
+  /**
+   * The project-manager skills the prompt creates in the repository, adapted
+   * from the proven Planu process. Shown here so they can be read or copied
+   * on their own as well.
+   */
+  const SKILL_READ = `---
+name: pm-boards
+description: Read and track work through the ProjectManagerAi boards (ProjectManagerAi/*.json). Use at the START of every task or command in this repo — before doing the work — to check status and place the task on the board; and whenever the user asks what is tested, what is missing, what is blocked, what is next, project status, priorities, or go-live readiness, or asks to track/plan/organize work. This is the project-management entry point for this repo.
+---
+
+# Project boards — read & track everything through them
+
+The owner tracks the whole project through the JSON files in ProjectManagerAi/:
+
+- KANBAN.json — development tasks: the workflow statuses, priorities, and what to do next.
+- QA_BOARD.json — defects and quality work: open, investigating, blocked (waiting on the owner), verified fixed, and the bug history (won't-fix stays listed).
+- TEST_CASES.json — what is tested and what is expected.
+- QA_RUNS.json — proof: one item per executed test run with timestamp, result and what actually happened.
+
+Read them before acting. Never rely on memory of what the files said in an earlier session — the owner may have moved items in between. KANBAN.view.groupBy defines the board columns.
+
+## Placing a task on the boards
+
+When the user gives a command or task, first locate where it fits:
+
+- It fixes something with a status whose semantic is "completed" that broke again → it is a bug: do the work, log a QA_RUNS entry proving the fix, and add the bug to QA_BOARD.
+- It belongs to an item whose status semantic is "blocked" → say what the item is blocked on. If the block is the owner's (a decision, keys, a domain), ask for it — do not build around a block the owner must lift. If the block is code, it is simply the task.
+- It is new work → create a KANBAN item with an active status value; move it to the completed value only after it is tested and verified, noting the proof.
+- It is a decision (pricing, product behaviour, legal, providers) → surface it as its own item and ask; do not guess and build on the guess.
+- It is future work the owner explicitly defers → create it with a backlog/deferred status value; never silently dropped.
+
+## Answering "what is our next step?" (and similar status questions)
+
+For loose directives ("what now?", "status?", "what's missing?"), sort through the files in this order:
+
+1. Blocked items: name what only the owner can unblock — those are the owner's own next steps, listed separately from actionable work.
+2. Open tasks and QA items ordered by the priority enum: pick the highest item that is not completed and not blocked. Say in one line what it is.
+3. Unverified work: items marked completed without a QA run proving it — propose verifying them first.
+
+Recommend ONE next step (not a dump of the list). If it needs a decision, ask for the decision instead of starting to build.
+
+## Keeping the boards true
+
+- Never give an item a completed status that was not actually executed and verified in this or a logged run. "Covered by an automated test" is noted as such in the item's description, not recorded as a verified pass.
+- When code behind a completed item changes, reset that item to an active status until it is re-run.
+- Blocked items stay blocked until the block itself is gone; then move them with a note naming what unblocked them.
+- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed.
+- The app's overview derives from these files — the "semantic" meanings drive the completed and blocked counts, so keep them truthful.
+
+Related: updating the boards after work — use the pm-boards-update skill.`;
+
+  const SKILL_UPDATE = `---
+name: pm-boards-update
+description: Update the ProjectManagerAi boards (ProjectManagerAi/*.json) after a test run, bug fix, deploy, decision, or any status change. Use when the user says a test run happened, asks to log/record results, reports a bug as fixed or found, makes a decision, completes or defers work, or asks to refresh/update the boards, kanban, or run log.
+---
+
+# Project boards — update procedure
+
+Two different kinds of change:
+
+- QA_RUNS.json — the run log: executed test passes only (a browser QA pass, an automated test sweep, a staging deploy test). Doc edits, config tweaks, decisions and small fixes do NOT get a run entry.
+- KANBAN.json and QA_BOARD.json — the boards themselves: items move whenever the state changes, with or without a run.
+
+## Writing a run entry in QA_RUNS.json
+
+Append one item per run (ids RUN-1, RUN-2, …, newest last) when an actual test pass happened:
+
+- timestamp — ISO date-time of the run.
+- testCase — a reference to the TEST_CASES item that was executed; split a big pass into several runs, one per case or area.
+- status — the result: passed, failed, blocked or skipped.
+- actualResult — Markdown recording what was actually done and seen: environment and scope ("staging, checkout flow"), setup state (database reset? keys present?), exact automated test numbers ("312 passed, 2 failed"), what PASSED and what FAILED, and for failures: symptom → root cause → the QA_BOARD item that tracks it.
+- task — optional reference to the KANBAN task this run verified.
+
+Rule of thumb: if actualResult would be shorter than two sentences, it is not a run — it is a board update only.
+
+Honesty rule: record what was actually executed and observed. Never write "passed" for something only reasoned about. Distinguish evidence seen in a browser from evidence read from logs or a database.
+
+## Updating the boards (every change, with or without a run)
+
+- Move every task the work verified to the completed status value, with the date and a reference to the run that proved it in the description.
+- Move tasks the work disproved back to an active status — a code change under a completed task always resets that task.
+- Update blocked items only when the block itself changed; name the unblocking fact in the description.
+- New work → active; explicitly deferred work → the backlog value; decisions → their own item awaiting the owner.
+- Newly found bugs become QA_BOARD items with the failing evidence in steps; mark one verified (or won't fix) only after the fix is proven — open bugs stay open.
+- Keep the files consistent in the same change: when a run happens, the run entry and the board moves land together.
+- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log.
+- Do not write run entries for small changes (doc edits, config, decisions, single fixes) — the board note is enough.
+- Do not duplicate test case detail: runs reference TEST_CASES items; the case holds the steps, the run holds the outcome.`;
 
   /**
    * Prompt text a user can hand to an AI coding agent that works in the
-   * repository. It carries the whole format so the agent cannot guess.
+   * repository. It carries the whole format, per-file examples and the two
+   * project-manager skills, so the agent cannot guess.
    */
   const aiPrompt = `Turn this repository into a ProjectManagerAI project. First read the code, README, issue tracker and existing docs to learn the real current work, known defects and main features — the files below must describe this repository's actual state, not generic sample data. Then create a folder named "ProjectManagerAi" in the repository root and create these six files inside it (UTF-8), and finish by verifying them.
+
+IMPORTANT: the enums, statuses, fields and file names inside the files are proven defaults, not requirements. Keep the JSON shape exactly, but adapt everything inside it to whatever makes sense for THIS project: its own workflow statuses, its own priority scale, its own categories and fields. Add, rename or drop enums and fields freely.
 
 FILES TO CREATE (all inside the ProjectManagerAi folder)
 
@@ -106,13 +328,111 @@ RULES
 - "view": "groupBy" names the enum field whose values become the board columns; "cardFields" lists the fields shown on a card. "enums", "fields" and "view" are optional but strongly recommended.
 - No properties beyond this shape, no comments, valid JSON that parses. An enum field's value must be a declared value; a reference must point to an existing item id in the target file.
 
-PER-FILE REQUIREMENTS
+PER-FILE REQUIREMENTS AND EXAMPLES
 
-- KANBAN.json: enums "status" (workflow with completed/blocked semantics), "priority", "size" (S/M/L); fields "status", "priority", "size", "area" (enum of the codebase's main areas), "description" (text, markdown), "qa" (reference to QA_BOARD). view: groupBy "status", cardFields ["priority", "size", "area"].
-- QA_BOARD.json: enums "status" (reported → investigating → fix-ready → verified, plus a waiting-on-someone value with semantic blocked and verified with completed), "severity" (low/minor/major/critical), "category" (functional, regression, performance, usability, …); fields "status", "severity", "category", "steps" (text, markdown — how to reproduce), "task" (reference to KANBAN, when the defect relates to a task). view: groupBy "status".
-- TEST_CASES.json: enums "category" (the main features), "priority"; fields "category", "priority", "precondition" (text), "expectedResult" (text, markdown), "task" (reference to KANBAN). No "view" needed.
-- QA_RUNS.json: fields "timestamp" (date, required), "status" (enum with passed semantic passed, failed semantic failed, skipped, blocked semantic blocked), "actualResult" (text, markdown), "testCase" (reference to TEST_CASES, required), "task" (reference to KANBAN). items: [].
-- AI_ARCHITECTURE_MAP.md and TECHNICAL_REPORT.md: ordinary Markdown. Use headings, tables, task lists, "> [!warning] Title" callouts, and wikilinks between the documents: [[KANBAN|Kanban]], [[TEST_CASES#Section]], [[QA_BOARD|QA Board]]. Include at least one mermaid code fence in the architecture map.
+KANBAN.json — workflow statuses with completed/blocked semantics, a priority scale, sizes if useful; fields "status", "priority", "size", "area" (enum of the codebase's main areas), "description" (text, markdown), "qa" (reference to QA_BOARD). view: groupBy "status", cardFields ["priority", "size", "area"]. Example:
+
+${'{ "enums": { "status": [ { "value": "todo", "label": "To do", "color": "slate", "semantic": "active" }, { "value": "doing", "label": "Doing", "color": "blue", "semantic": "active" }, { "value": "blocked", "label": "Blocked", "color": "rose", "semantic": "blocked" }, { "value": "done", "label": "Done", "color": "emerald", "semantic": "completed" } ], "priority": [ { "value": "low", "label": "Low", "color": "slate" }, { "value": "high", "label": "High", "color": "amber" } ] }, "fields": { "status": { "type": "enum", "enum": "status", "label": "Status" }, "priority": { "type": "enum", "enum": "priority", "label": "Priority" }, "description": { "type": "text", "markdown": true, "label": "Description" } }, "items": [ { "id": "TASK-1", "title": "Add a health check", "status": "todo", "priority": "high" } ], "view": { "groupBy": "status", "cardFields": ["priority"] } }'}
+
+QA_BOARD.json — statuses for reported → investigating → fix-ready → verified (completed), a waiting-on-someone value (blocked), optionally won't-fix for history; "severity" and "category" enums; fields "status", "severity", "category", "steps" (text, markdown — how to reproduce), "task" (reference to KANBAN). view: groupBy "status". Example:
+
+${'{ "enums": { "status": [ { "value": "open", "label": "Open", "color": "rose", "semantic": "active" }, { "value": "waiting", "label": "Waiting for information", "color": "orange", "semantic": "blocked" }, { "value": "verified", "label": "Verified fixed", "color": "emerald", "semantic": "completed" } ], "severity": [ { "value": "minor", "label": "Minor", "color": "slate" }, { "value": "critical", "label": "Critical", "color": "rose" } ] }, "fields": { "status": { "type": "enum", "enum": "status", "label": "Status" }, "severity": { "type": "enum", "enum": "severity", "label": "Severity" }, "steps": { "type": "text", "markdown": true, "label": "Steps to reproduce" }, "task": { "type": "reference", "document": "KANBAN", "label": "Task" } }, "items": [ { "id": "QA-1", "title": "Cart keeps a declined item", "status": "open", "severity": "critical", "steps": "1. Pay with a declined card. 2. The item stays in the cart.", "task": { "document": "KANBAN", "id": "TASK-1" } } ], "view": { "groupBy": "status", "cardFields": ["severity"] } }'}
+
+TEST_CASES.json — a "category" enum for the main features, "priority"; fields "category", "priority", "precondition" (text), "expectedResult" (text, markdown), "task" (reference to KANBAN). Example:
+
+${'{ "enums": { "category": [ { "value": "checkout", "label": "Checkout", "color": "indigo" }, { "value": "payments", "label": "Payments", "color": "teal" } ], "priority": [ { "value": "high", "label": "High", "color": "amber" } ] }, "fields": { "category": { "type": "enum", "enum": "category", "label": "Category" }, "priority": { "type": "enum", "enum": "priority", "label": "Priority" }, "expectedResult": { "type": "text", "markdown": true, "label": "Expected result" }, "task": { "type": "reference", "document": "KANBAN", "label": "Task" } }, "items": [ { "id": "TC-1", "title": "Successful card payment", "category": "payments", "priority": "high", "expectedResult": "The cart is cleared and the order appears as **paid**.", "task": { "document": "KANBAN", "id": "TASK-1" } } ], "view": { "groupBy": "category", "cardFields": ["priority"] } }'}
+
+QA_RUNS.json — fields "timestamp" (date, required), "status" (enum with passed semantic passed, failed semantic failed, plus blocked/skipped), "actualResult" (text, markdown — what was really executed and seen), "testCase" (reference to TEST_CASES, required), "task" (reference to KANBAN). items: []. Example item for later: {"id":"RUN-1","timestamp":"2026-12-05T14:20:00Z","status":"passed","actualResult":"Staging, checkout flow: cart cleared, order **paid**.","testCase":{"document":"TEST_CASES","id":"TC-1"}}
+
+AI_ARCHITECTURE_MAP.md and TECHNICAL_REPORT.md — ordinary Markdown. Use headings, tables, task lists, "> [!warning] Title" callouts, and wikilinks between the documents: [[KANBAN|Kanban]], [[TEST_CASES#Section]], [[QA_BOARD|QA Board]]. Include at least one mermaid code fence in the architecture map.
+
+CREATE THE PROJECT-MANAGER SKILLS
+
+So that every future coding session in this repo works through these boards, create these two skill files with EXACTLY this content:
+
+File ProjectManagerAi/skills/pm-boards.md:
+
+---
+name: pm-boards
+description: Read and track work through the ProjectManagerAi boards (ProjectManagerAi/*.json). Use at the START of every task or command in this repo — before doing the work — to check status and place the task on the board; and whenever the user asks what is tested, what is missing, what is blocked, what is next, project status, priorities, or go-live readiness, or asks to track/plan/organize work. This is the project-management entry point for this repo.
+---
+
+# Project boards — read & track everything through them
+
+The owner tracks the whole project through the JSON files in ProjectManagerAi/:
+
+- KANBAN.json — development tasks: the workflow statuses, priorities, and what to do next.
+- QA_BOARD.json — defects and quality work: open, investigating, blocked (waiting on the owner), verified fixed, and the bug history (won't-fix stays listed).
+- TEST_CASES.json — what is tested and what is expected.
+- QA_RUNS.json — proof: one item per executed test run with timestamp, result and what actually happened.
+
+Read them before acting. Never rely on memory of what the files said in an earlier session — the owner may have moved items in between. KANBAN.view.groupBy defines the board columns.
+
+Placing a task on the boards — when the user gives a command or task, first locate where it fits:
+
+- It fixes something with a status whose semantic is "completed" that broke again → it is a bug: do the work, log a QA_RUNS entry proving the fix, and add the bug to QA_BOARD.
+- It belongs to an item whose status semantic is "blocked" → say what the item is blocked on. If the block is the owner's (a decision, keys, a domain), ask for it — do not build around a block the owner must lift. If the block is code, it is simply the task.
+- It is new work → create a KANBAN item with an active status value; move it to the completed value only after it is tested and verified, noting the proof.
+- It is a decision (pricing, product behaviour, legal, providers) → surface it as its own item and ask; do not guess and build on the guess.
+- It is future work the owner explicitly defers → create it with a backlog/deferred status value; never silently dropped.
+
+Answering "what is our next step?" — for loose directives ("what now?", "status?", "what's missing?"), sort through the files in this order:
+
+1. Blocked items: name what only the owner can unblock — those are the owner's own next steps, listed separately from actionable work.
+2. Open tasks and QA items ordered by the priority enum: pick the highest item that is not completed and not blocked. Say in one line what it is.
+3. Unverified work: items marked completed without a QA run proving it — propose verifying them first.
+
+Recommend ONE next step (not a dump of the list). If it needs a decision, ask for the decision instead of starting to build.
+
+Keeping the boards true:
+
+- Never give an item a completed status that was not actually executed and verified in this or a logged run. "Covered by an automated test" is noted as such in the item's description, not recorded as a verified pass.
+- When code behind a completed item changes, reset that item to an active status until it is re-run.
+- Blocked items stay blocked until the block itself is gone; then move them with a note naming what unblocked them.
+- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed.
+
+Related: updating the boards after work — use the pm-boards-update skill.
+
+File ProjectManagerAi/skills/pm-boards-update.md:
+
+---
+name: pm-boards-update
+description: Update the ProjectManagerAi boards (ProjectManagerAi/*.json) after a test run, bug fix, deploy, decision, or any status change. Use when the user says a test run happened, asks to log/record results, reports a bug as fixed or found, makes a decision, completes or defers work, or asks to refresh/update the boards, kanban, or run log.
+---
+
+# Project boards — update procedure
+
+Two different kinds of change:
+
+- QA_RUNS.json — the run log: executed test passes only (a browser QA pass, an automated test sweep, a staging deploy test). Doc edits, config tweaks, decisions and small fixes do NOT get a run entry.
+- KANBAN.json and QA_BOARD.json — the boards themselves: items move whenever the state changes, with or without a run.
+
+Writing a run entry in QA_RUNS.json — append one item per run (ids RUN-1, RUN-2, …, newest last) when an actual test pass happened:
+
+- timestamp — ISO date-time of the run.
+- testCase — a reference to the TEST_CASES item that was executed; split a big pass into several runs, one per case or area.
+- status — the result: passed, failed, blocked or skipped.
+- actualResult — Markdown recording what was actually done and seen: environment and scope ("staging, checkout flow"), setup state (database reset? keys present?), exact automated test numbers ("312 passed, 2 failed"), what PASSED and what FAILED, and for failures: symptom → root cause → the QA_BOARD item that tracks it.
+- task — optional reference to the KANBAN task this run verified.
+
+Rule of thumb: if actualResult would be shorter than two sentences, it is not a run — it is a board update only.
+Honesty rule: record what was actually executed and observed. Never write "passed" for something only reasoned about. Distinguish evidence seen in a browser from evidence read from logs or a database.
+
+Updating the boards (every change, with or without a run):
+
+- Move every task the work verified to the completed status value, with the date and a reference to the run that proved it in the description.
+- Move tasks the work disproved back to an active status — a code change under a completed task always resets that task.
+- Update blocked items only when the block itself changed; name the unblocking fact in the description.
+- New work → active; explicitly deferred work → the backlog value; decisions → their own item awaiting the owner.
+- Newly found bugs become QA_BOARD items with the failing evidence in steps; mark one verified (or won't fix) only after the fix is proven — open bugs stay open.
+- Keep the files consistent in the same change: when a run happens, the run entry and the board moves land together.
+- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log.
+- Do not write run entries for small changes (doc edits, config, decisions, single fixes) — the board note is enough.
+- Do not duplicate test case detail: runs reference TEST_CASES items; the case holds the steps, the run holds the outcome.
+
+WIRE THE SKILLS INTO EVERY SESSION
+
+Register the two skills so coding agents actually load them: add a section "Project boards" to the repo's agent instruction files that exist — AGENTS.md, CLAUDE.md, .cursor/rules, .github/copilot-instructions.md (create AGENTS.md if none exist) — saying: "At the start of every task read ProjectManagerAi/skills/pm-boards.md and follow it. After any test run, fix, decision or status change read and follow ProjectManagerAi/skills/pm-boards-update.md."
 
 VERIFY BEFORE FINISHING
 
@@ -120,7 +440,7 @@ VERIFY BEFORE FINISHING
 - Every enum value used by an item is declared in that file's (or the referenced file's) enums.
 - Every reference points to an existing item id in the target file.
 - Every required field is present on every item.
-- The six files are inside the ProjectManagerAi folder.
+- The six files and the two skill files are inside the ProjectManagerAi folder.
 - Commit the repository with the new ProjectManagerAi folder.`;
 
   let copied = $state<string | null>(null);
@@ -135,6 +455,15 @@ VERIFY BEFORE FINISHING
       notifyError('The clipboard is not available here; select the text and copy it manually.');
     }
   }
+
+  const EXAMPLE_LABEL: Record<DocumentKind, string> = {
+    KANBAN: 'KANBAN.json — the task board',
+    QA_BOARD: 'QA_BOARD.json — defects and quality work',
+    TEST_CASES: 'TEST_CASES.json — test definitions',
+    QA_RUNS: 'QA_RUNS.json — the run log',
+    AI_ARCHITECTURE_MAP: 'AI_ARCHITECTURE_MAP.md — architecture',
+    TECHNICAL_REPORT: 'TECHNICAL_REPORT.md — decisions and debt',
+  };
 </script>
 
 <Modal title="Setting up a project" {onClose} width="max-w-3xl">
@@ -166,7 +495,8 @@ VERIFY BEFORE FINISHING
         <code class="font-mono text-xs">items</code> (rows with an <code class="font-mono text-xs">id</code> and a
         <code class="font-mono text-xs">title</code>) and <code class="font-mono text-xs">view</code> (which field makes
         the board columns). The two Markdown files are ordinary Markdown with tables, callouts, math, diagrams and
-        <code class="font-mono text-xs">[[wikilinks]]</code> between the documents.
+        <code class="font-mono text-xs">[[wikilinks]]</code> between the documents. The enums and fields are yours to
+        choose — whatever statuses and columns make sense for the project.
       </p>
 
       <div class="mt-3 grid gap-3 md:grid-cols-2">
@@ -192,27 +522,28 @@ VERIFY BEFORE FINISHING
         </div>
       </div>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">A complete working example: <code class="font-mono text-xs">KANBAN.json</code> (copyable)</summary>
-        <p class="mt-2 text-xs text-muted">
-          A minimal Kanban file. The other three JSON files follow the same shape; the two Markdown files are free-form.
-        </p>
-        <div class="relative mt-3">
-          <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed text-neutral-300">{EXAMPLE}</pre>
-          <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(EXAMPLE, 'example')}>
-            {copied === 'example' ? 'Copied' : 'Copy example'}
-          </button>
-        </div>
-      </details>
+      <h4 class="mt-4 text-xs font-semibold text-neutral-200">A complete working example per file (all copyable)</h4>
+      {#each KINDS as kind (kind)}
+        <details class="mt-2">
+          <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">{EXAMPLE_LABEL[kind]}</summary>
+          <div class="relative mt-2">
+            <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{EXAMPLES[kind]}</pre>
+            <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(EXAMPLES[kind], `ex-${kind}`)}>
+              {copied === `ex-${kind}` ? 'Copied' : 'Copy example'}
+            </button>
+          </div>
+        </details>
+      {/each}
     </section>
 
     <section>
       <h3 class="text-sm font-semibold">3. Let an AI set the repository up</h3>
       <p class="mt-1 text-sm text-muted">
-        The prompt below carries the whole format, so the agent does not have to guess. Paste it into your coding agent
-        (Copilot, Cursor, Claude Code, …) inside the repository. It reads the repository first and fills the files with
-        its real tasks, defects and features, then verifies what it wrote. Each missing file's tab in the app also has a
-        smaller prompt for generating just that one file later.
+        The prompt below carries the whole format, a working example per file and the two project-manager skills, so the
+        agent does not have to guess. Paste it into your coding agent (Copilot, Cursor, Claude Code, …) inside the
+        repository. It reads the repository first, fills the files with its real tasks and defects, adapts the enums and
+        fields to whatever fits the project, creates the two skills that make it manage the project through these files,
+        wires them into its instruction files, and verifies what it wrote.
       </p>
       <div class="relative mt-3">
         <pre class="max-h-96 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{aiPrompt}</pre>
@@ -220,6 +551,26 @@ VERIFY BEFORE FINISHING
           {copied === 'prompt' ? 'Copied' : 'Copy prompt'}
         </button>
       </div>
+
+      <h4 class="mt-4 text-xs font-semibold text-neutral-200">The two skills the prompt creates (also copyable on their own)</h4>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">pm-boards — read and track everything through the boards</summary>
+        <div class="relative mt-2">
+          <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{SKILL_READ}</pre>
+          <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(SKILL_READ, 'skill-read')}>
+            {copied === 'skill-read' ? 'Copied' : 'Copy skill'}
+          </button>
+        </div>
+      </details>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-sm font-medium text-neutral-300 select-none">pm-boards-update — log runs and keep the boards true</summary>
+        <div class="relative mt-2">
+          <pre class="max-h-72 overflow-y-auto rounded-xl border border-neutral-800/80 bg-[#0e0e10] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-300">{SKILL_UPDATE}</pre>
+          <button class="btn absolute top-2.5 right-2.5 bg-neutral-800 px-2 py-1 text-xs" type="button" onclick={() => copy(SKILL_UPDATE, 'skill-update')}>
+            {copied === 'skill-update' ? 'Copied' : 'Copy skill'}
+          </button>
+        </div>
+      </details>
     </section>
 
     <section>
@@ -248,7 +599,7 @@ VERIFY BEFORE FINISHING
 </Modal>
 
 <style>
-  /* Keep the prompt and example selectable even though buttons sit on top of them. */
+  /* Keep the prompt and examples selectable even though buttons sit on top of them. */
   pre {
     user-select: text;
   }
