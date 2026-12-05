@@ -35,7 +35,7 @@
 ```sh
 docker run -d --name project-manager \
   -p 127.0.0.1:8090:8090 \
-  -v ~:/projects \
+  -v "~:/projects" \
   -v project-manager-data:/data \
   ghcr.io/husseinelzein/projectmanagerai:latest
 ```
