@@ -16,7 +16,7 @@
   <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/docker-available-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
   <img src="https://img.shields.io/badge/storage-files%20in%20your%20repo-8ab4f8" alt="Storage: files in your repo" />
   <img src="https://img.shields.io/badge/architecture-local--first-34d399" alt="Local-first" />
-  <img src="https://img.shields.io/badge/AI-optional-a78bfa" alt="AI optional" />
+  <img src="https://img.shields.io/badge/AI-independent-a78bfa" alt="AI independent" />
 </p>
 
 <p align="center">
