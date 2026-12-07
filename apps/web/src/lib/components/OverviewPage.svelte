@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ALL_DOCUMENT_KINDS, DOCUMENT_FILES, DOCUMENT_TITLES, type BoardSummary, type DocumentKind, type ItemLink, type JsonDocumentKind } from '@pm/core';
+  import { ALL_DOCUMENT_KINDS, DOCUMENT_FILES, DOCUMENT_TITLES, JSON_DOCUMENT_KINDS, summarizeBoard, type BoardSummary, type DocumentKind, type ItemLink, type JsonDocument, type JsonDocumentKind } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { pageFor, router } from '../router.svelte.js';
   import { SEMANTIC_GLYPH, SEMANTIC_LABEL, fieldLabel, toneClass, truncate } from '../format.js';
@@ -28,6 +28,43 @@
     const linked = [...executed].filter((id) => cases.items.some((item) => item.id === id)).length;
     return { linked, total: cases.items.length };
   });
+
+  // The overview's grouping is its own choice; it never writes to or follows the board's view.
+  // Stored per project in localStorage so it survives a reload without touching the files.
+  let groupChoice = $state<Partial<Record<JsonDocumentKind, string>>>({});
+  const choiceKey = (kind: JsonDocumentKind) => `pm-overview-group:${store.project}:${kind}`;
+
+  $effect(() => {
+    const loaded: Partial<Record<JsonDocumentKind, string>> = {};
+    for (const kind of JSON_DOCUMENT_KINDS) {
+      const stored = localStorage.getItem(choiceKey(kind));
+      if (stored) loaded[kind] = stored;
+    }
+    groupChoice = loaded;
+  });
+
+  function chooseGroup(kind: JsonDocumentKind, field: string) {
+    groupChoice = { ...groupChoice, [kind]: field };
+    if (field === '') delete groupChoice[kind];
+    if (field === '') localStorage.removeItem(choiceKey(kind));
+    else localStorage.setItem(choiceKey(kind), field);
+  }
+
+  function enumFields(kind: JsonDocumentKind): Array<[string, string]> {
+    const doc = store.json(kind);
+    return Object.entries(doc?.fields ?? {})
+      .filter(([, def]) => def.type === 'enum')
+      .map(([name, def]) => [name, fieldLabel(name, def)]);
+  }
+
+  /** The board's summary, regrouped by the overview's own choice when one is set. */
+  function summary(kind: JsonDocumentKind, fallback: BoardSummary): BoardSummary {
+    const doc = store.json(kind);
+    const choice = groupChoice[kind];
+    if (!doc || !choice || !doc.fields?.[choice]) return fallback;
+    const siblings = Object.fromEntries(JSON_DOCUMENT_KINDS.map((other) => [other, store.json(other)])) as Record<JsonDocumentKind, JsonDocument | null>;
+    return summarizeBoard(kind, { ...doc, view: { ...doc.view, groupBy: choice } }, siblings);
+  }
 
   function hasIssues(kind: DocumentKind): boolean {
     const state = snapshot?.files[kind];
@@ -119,13 +156,24 @@
   {/if}
 </div>
 
-{#snippet summaryCard(title: string, kind: JsonDocumentKind, board: BoardSummary, page: 'kanban' | 'qa' | 'cases' | 'runs')}
+{#snippet summaryCard(title: string, kind: JsonDocumentKind, defaultBoard: BoardSummary, page: 'kanban' | 'qa' | 'cases' | 'runs')}
+  {@const board = summary(kind, defaultBoard)}
+  {@const choices = enumFields(kind)}
   <section class="card p-4" aria-label="{title} summary">
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-sm font-semibold">{title}</h2>
       <a class="text-xs text-accent-ink hover:underline" href={router.href(store.project, page)}>Open {title.toLowerCase()} →</a>
     </div>
     <p class="mt-1 text-2xl font-semibold">{board.total}</p>
+    {#if choices.length > 0}
+      <label class="mt-2 flex items-center gap-2 text-xs text-muted">
+        Group by
+        <select class="input h-7 min-w-0 flex-1 py-0 text-xs" value={groupChoice[kind] ?? ''} onchange={(event) => chooseGroup(kind, event.currentTarget.value)} aria-label="Group {title} by">
+          <option value="">Board setting</option>
+          {#each choices as [name, label] (name)}<option value={name}>{label}</option>{/each}
+        </select>
+      </label>
+    {/if}
     {#if board.grouped && board.groups.length > 0}
       <div class="mt-2 flex h-2.5 gap-px overflow-hidden rounded-full bg-surface-3" role="img" aria-label="{title} by {fieldLabel(board.groupBy ?? '', store.json(kind)?.fields?.[board.groupBy ?? ''])}">
         {#each board.groups as group (group.value)}

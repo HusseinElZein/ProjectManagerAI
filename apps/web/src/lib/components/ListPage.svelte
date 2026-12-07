@@ -1,10 +1,10 @@
 <script lang="ts">
   import { DOCUMENT_FILES, isJsonDocumentKind, type FieldDef, type JsonDocumentKind, type Reference, type ViewSettings } from '@pm/core';
   import { store } from '../store.svelte.js';
-  import { pageFor, router } from '../router.svelte.js';
+  import { router } from '../router.svelte.js';
   import { createItemDialogs } from '../item-dialogs.svelte.js';
   import { archiveItems } from '../archive.js';
-  import { displayValue, fieldLabel, formatRelative, isReference, markdownToText } from '../format.js';
+  import { displayValue, fieldLabel, formatRelative, markdownToText } from '../format.js';
   import { documentsOf } from '../schema-ops.js';
   import { notifyError, notifySuccess } from '../toasts.svelte.js';
   import DocumentToolbar from './DocumentToolbar.svelte';
@@ -93,27 +93,6 @@
       const compared = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), undefined, { numeric: true });
       return compared * sortDirection;
     });
-  });
-
-  const activeItem = $derived(activeId ? (doc?.items.find((item) => item.id === activeId) ?? null) : null);
-
-  /** Items in other documents (or this one) that link to the active item. */
-  const inbound = $derived.by(() => {
-    if (!activeItem) return [];
-    const result: Array<{ kind: JsonDocumentKind; id: string; title: string; field: string }> = [];
-    for (const [owner, document] of Object.entries(documents) as Array<[JsonDocumentKind, typeof doc]>) {
-      for (const [name, def] of Object.entries(document?.fields ?? {})) {
-        if (def.type !== 'reference') continue;
-        for (const item of document?.items ?? []) {
-          if (item.id === activeItem.id && owner === kind) continue;
-          const value = item[name];
-          if (isReference(value) && value.document === kind && value.id === activeItem.id) {
-            result.push({ kind: owner, id: item.id, title: item.title, field: name });
-          }
-        }
-      }
-    }
-    return result;
   });
 
   function setSort(field: string) {
@@ -208,7 +187,7 @@
     </div>
 
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div>
       <div class="card overflow-x-auto">
         {#if rows.length === 0}
           <p class="px-6 py-12 text-center text-sm text-muted">
@@ -272,47 +251,7 @@
         {/if}
       </div>
 
-      <aside class="card h-fit p-4 xl:sticky xl:top-4" aria-label="Details">
-        {#if !activeItem}
-          <p class="text-sm text-muted">Select a {noun} to see its details.</p>
-        {:else}
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-mono text-xs text-muted">{activeItem.id}</p>
-              <h2 class="text-base font-semibold break-words">{activeItem.title}</h2>
-            </div>
-            <span class="flex shrink-0 items-center gap-0.5">
-              <button class="btn px-2" type="button" title="Edit" aria-label="Edit {activeItem.id}" onclick={() => dialogs.openEdit(activeItem.id)}><Icon name="pencil" size={14} /></button>
-              <button class="btn px-2" type="button" title="Archive" aria-label="Archive {activeItem.id}" onclick={() => void archiveItems(kind, [activeItem.id])}><Icon name="archive" size={14} /></button>
-            </span>
-          </div>
-          <dl class="mt-3 space-y-3">
-            {#each fields as [name, def] (name)}
-              {#if activeItem[name] !== undefined && activeItem[name] !== ''}
-                <div>
-                  <dt class="text-xs font-medium text-muted">{fieldLabel(name, def)}</dt>
-                  <dd class="mt-0.5 text-sm"><FieldValue {kind} field={name} {def} value={activeItem[name]} /></dd>
-                </div>
-              {/if}
-            {/each}
-          </dl>
-          {#if inbound.length > 0}
-            <div class="mt-4 border-t border-line pt-3">
-              <h3 class="mb-1.5 flex items-center gap-1 text-xs font-medium text-muted"><Icon name="link" size={12} />Referenced by</h3>
-              <ul class="space-y-1 text-sm">
-                {#each inbound as link (link.kind + link.id + link.field)}
-                  <li>
-                    <a class="text-accent-ink hover:underline" href={router.href(store.project, pageFor(link.kind), link.id)}>
-                      {link.id} · {link.title} <span class="text-xs text-muted">({DOCUMENT_FILES[link.kind]})</span>
-                    </a>
-                  </li>
-                {/each}
-              </ul>
-            </div>
-          {/if}
-          <p class="mt-4 text-xs text-muted">Tip: click a row to open it; the pencil opens the edit form directly.</p>
-        {/if}
-      </aside>
+
     </div>
   {/if}
 </div>

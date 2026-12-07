@@ -130,7 +130,9 @@ test('a task opens as a read-only view first and can be deleted from it', async 
   await expect(view).toBeVisible();
   await expect(view.getByRole('button', { name: 'Edit' })).toBeVisible();
   await expect(view.locator('form')).toHaveCount(0);
-  await view.getByRole('button', { name: 'Close', exact: true }).click();
+  // The header "x" is the only way to close a view; there is no second Close button.
+  await expect(view.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
+  await view.getByRole('button', { name: 'Close dialog' }).click();
   await expect(view).toBeHidden();
 
   // Create a short-lived item and delete it again from its view.
@@ -151,6 +153,60 @@ test('a task opens as a read-only view first and can be deleted from it', async 
   await expect(page.getByRole('button', { name: 'TASK-DEL: Short-lived task' })).toHaveCount(0);
   const kanban = await readJson('KANBAN.json');
   expect(kanban.items.some((item: any) => item.id === 'TASK-DEL')).toBe(false);
+
+  // The deletion offers Undo for about 4 seconds, then the offer disappears.
+  const undo = page.getByRole('button', { name: 'Undo deletion' });
+  await expect(undo).toBeVisible();
+  await expect(undo).toBeHidden({ timeout: 6_000 });
+});
+
+test('Undo deletion puts the item back in the same place', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  const before = (await readJson('KANBAN.json')).items.map((item: any) => item.id);
+  const target = before[1] as string;
+  await page.getByRole('button', { name: new RegExp(`^${target}:`) }).click();
+  const view = page.getByRole('dialog', { name: new RegExp(`^${target} ·`) });
+  await view.getByRole('button', { name: 'Delete' }).click();
+  const confirm = page.getByRole('dialog', { name: `Delete ${target}?` });
+  const removeRefs = confirm.getByRole('checkbox');
+  if (await removeRefs.count()) await removeRefs.check();
+  await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(view).toBeHidden();
+  await expect(async () => expect((await readJson('KANBAN.json')).items.map((item: any) => item.id)).not.toContain(target)).toPass({ timeout: 10_000 });
+
+  await page.getByRole('button', { name: 'Undo deletion' }).click();
+  await expect(async () => expect((await readJson('KANBAN.json')).items.map((item: any) => item.id)).toEqual(before)).toPass({ timeout: 20_000 });
+});
+
+test('a test case opens only as an overlay, with no side panel next to the list', async ({ page }) => {
+  await page.goto('/#/p/sample/cases');
+  await page.getByRole('row', { name: /TC-1/ }).click();
+  const view = page.getByRole('dialog', { name: /^TC-1 ·/ });
+  await expect(view).toBeVisible();
+  await expect(page.getByLabel('Details')).toHaveCount(0);
+  await view.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(view).toBeHidden();
+  await expect(page.getByLabel('Details')).toHaveCount(0);
+});
+
+test('the overview groups each card independently of the board view', async ({ page }) => {
+  const viewBefore = (await readJson('KANBAN.json')).view;
+  await page.goto('/#/p/sample/overview');
+  const card = page.getByRole('region', { name: 'Tasks summary' });
+  const select = card.getByLabel('Group Tasks by');
+  const options = await select.locator('option').allTextContents();
+  expect(options.length).toBeGreaterThan(2);
+  const before = await card.innerText();
+  await select.selectOption({ index: 2 });
+  await expect(card).not.toHaveText(before);
+  const after = await card.innerText();
+  const chosen = await select.inputValue();
+
+  // The board file is untouched and the choice survives a reload.
+  expect((await readJson('KANBAN.json')).view).toEqual(viewBefore);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Tasks summary' }).getByLabel('Group Tasks by')).toHaveValue(chosen);
+  await expect(page.getByRole('region', { name: 'Tasks summary' })).toContainText(after.split('\n').find((line) => line.startsWith('Urgent')) ?? 'Urgent');
 });
 
 test('a change made outside the app appears without a reload', async ({ page }) => {
@@ -189,7 +245,7 @@ test('archiving removes a task into archive.md, shows it in Archives, and Undo b
 
   await page.getByRole('button', { name: 'Archive TASK-E2E' }).click();
   await expect(card).toHaveCount(0);
-  const undo = page.getByRole('button', { name: 'Undo' });
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
   await expect(undo).toBeVisible();
 
   // The same file is rendered by the Archives tab; this proves it was written before anything reads it from the host.

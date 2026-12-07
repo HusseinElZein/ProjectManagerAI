@@ -3,6 +3,7 @@
   import { store } from '../store.svelte.js';
   import { notifyError, notifySuccess } from '../toasts.svelte.js';
   import { archiveItems } from '../archive.js';
+  import { deleteItemWithUndo } from '../delete.js';
   import { isReference } from '../format.js';
   import FieldControl from './FieldControl.svelte';
   import FieldValue from './FieldValue.svelte';
@@ -125,15 +126,10 @@
   async function remove() {
     if (!baseline || busy) return;
     busy = true;
-    const result = await store.ops(kind, [
-      { op: 'deleteItem', id: baseline.id, ...(inbound.length > 0 && removeReferences ? { removeReferences: true } : {}) },
-    ]);
+    const deleted = await deleteItemWithUndo(kind, baseline.id, inbound.length > 0 && removeReferences);
     busy = false;
     confirmingDelete = false;
-    if (result) {
-      notifySuccess(`${baseline.id} deleted`);
-      onClose();
-    }
+    if (deleted) onClose();
   }
 
   /** Moves the item to the archive file right away; an Undo button appears in a toast for a few seconds. */
@@ -192,7 +188,6 @@
           <Icon name="archive" size={14} />Archive
         </button>
       </span>
-      <button class="btn" type="button" onclick={onClose}>Close</button>
       <button class="btn btn-primary" type="button" onclick={() => (editing = true)}>
         <Icon name="pencil" size={14} />Edit
       </button>
@@ -256,7 +251,9 @@
           </button>
         </span>
       {/if}
-      <button class="btn" type="button" onclick={onClose} disabled={busy}>{dirty ? 'Cancel' : 'Close'}</button>
+      {#if dirty}
+        <button class="btn" type="button" onclick={onClose} disabled={busy}>Cancel</button>
+      {/if}
       <button class="btn btn-primary" type="submit" form="pm-item-form" disabled={busy || idProblem !== null} title={missingRequired.length > 0 ? `Missing required: ${missingRequired.join(', ')}` : undefined}>
         {busy ? 'Saving…' : isNew ? 'Create' : 'Save'}
       </button>
