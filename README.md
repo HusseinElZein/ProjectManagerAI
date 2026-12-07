@@ -113,7 +113,7 @@ Project Manager ships **no AI model, no API keys and no provider lock-in**. It w
 - OpenCode
 - …or any other file-capable coding agent
 
-The built-in **setup guide** (in the app) generates a ready-to-paste prompt that has your agent create and fill all six files for your repository, plus two reusable skills (`pm-boards` and `pm-boards-update`) that keep the agent working through the boards from then on.
+The built-in **setup guide** (in the app) generates a ready-to-paste prompt that has your agent create and fill all the project files — the boards, docs and the archive — for your repository, plus two reusable skills (`pm-boards` and `pm-boards-update`) that keep the agent working through the boards from then on.
 
 Don't use AI? Ignore this section entirely — the app is fully functional without it.
 
@@ -216,7 +216,7 @@ Open <http://127.0.0.1:8090>.
 <details>
 <summary><strong>Optional: connect your coding agent</strong></summary>
 
-Open the in-app **setup guide**: it shows the complete file format, a working example per file, and a ready-to-paste prompt that has your agent create all six files — plus the two `pm-boards` skills that keep the agent working through the boards from then on. This step is entirely optional; the app works fully without it.
+Open the in-app **setup guide**: it shows the complete file format, a working example per file, and a ready-to-paste prompt that has your agent create all the project files, including how to archive — plus the two `pm-boards` skills that keep the agent working through the boards from then on. This step is entirely optional; the app works fully without it.
 
 </details>
 
