@@ -2,6 +2,7 @@
   import { ID_PATTERN, JSON_DOCUMENT_KINDS, nextItemId, type Item, type JsonDocumentKind } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { notifyError, notifySuccess } from '../toasts.svelte.js';
+  import { archiveItems } from '../archive.js';
   import { isReference } from '../format.js';
   import FieldControl from './FieldControl.svelte';
   import FieldValue from './FieldValue.svelte';
@@ -135,6 +136,13 @@
     }
   }
 
+  /** Moves the item to the archive file right away; an Undo button appears in a toast for a few seconds. */
+  async function archive() {
+    if (!baseline || busy) return;
+    const archived = await archiveItems(kind, [baseline.id]);
+    if (archived) onClose();
+  }
+
   function reload() {
     if (!current) return;
     draft = { ...current };
@@ -176,9 +184,14 @@
     </div>
 
     {#snippet footer()}
-      <button class="btn btn-danger mr-auto" type="button" onclick={() => (confirmingDelete = true)}>
-        <Icon name="trash" />Delete
-      </button>
+      <span class="mr-auto flex items-center gap-2">
+        <button class="btn btn-danger" type="button" onclick={() => (confirmingDelete = true)}>
+          <Icon name="trash" />Delete
+        </button>
+        <button class="btn" type="button" onclick={() => void archive()} disabled={busy}>
+          <Icon name="archive" size={14} />Archive
+        </button>
+      </span>
       <button class="btn" type="button" onclick={onClose}>Close</button>
       <button class="btn btn-primary" type="button" onclick={() => (editing = true)}>
         <Icon name="pencil" size={14} />Edit
@@ -234,9 +247,14 @@
 
     {#snippet footer()}
       {#if !isNew}
-        <button class="btn btn-danger mr-auto" type="button" onclick={() => (confirmingDelete = true)} disabled={busy}>
-          <Icon name="trash" />Delete
-        </button>
+        <span class="mr-auto flex items-center gap-2">
+          <button class="btn btn-danger" type="button" onclick={() => (confirmingDelete = true)} disabled={busy}>
+            <Icon name="trash" />Delete
+          </button>
+          <button class="btn" type="button" onclick={() => void archive()} disabled={busy}>
+            <Icon name="archive" size={14} />Archive
+          </button>
+        </span>
       {/if}
       <button class="btn" type="button" onclick={onClose} disabled={busy}>{dirty ? 'Cancel' : 'Close'}</button>
       <button class="btn btn-primary" type="submit" form="pm-item-form" disabled={busy || idProblem !== null} title={missingRequired.length > 0 ? `Missing required: ${missingRequired.join(', ')}` : undefined}>

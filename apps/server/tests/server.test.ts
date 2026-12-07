@@ -253,11 +253,12 @@ describe('initialization', () => {
   });
 
   it('creates every document type with valid templates', async () => {
-    for (const kind of ['KANBAN', 'QA_BOARD', 'TEST_CASES', 'QA_RUNS', 'AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT']) {
+    for (const kind of ['KANBAN', 'QA_BOARD', 'TEST_CASES', 'QA_RUNS', 'AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT', 'ARCHIVE']) {
       expect((await call('POST', '/api/project/init?project=alpha', { kind, confirm: true })).status).toBe(200);
     }
     for (const state of Object.values((await snapshot()).files)) expect(state.status).toBe('ok');
     expect(await fs.readFile(path.join(alpha, 'AI_ARCHITECTURE_MAP.md'), 'utf8')).toContain('# AI Architecture Map');
+    expect(await fs.readFile(path.join(alpha, 'archive.md'), 'utf8')).toContain('# Archives');
   });
 });
 
@@ -316,6 +317,87 @@ describe('validated writes', () => {
     const result = await call('POST', '/api/project/ops?project=alpha', { kind: 'QA_BOARD', operations: [{ op: 'renameEnumValue', enum: 'priority', from: 'high', to: 'urgent' }] });
     expect(result.status).toBe(200);
     expect(JSON.parse(await fs.readFile(path.join(alpha, 'TEST_CASES.json'), 'utf8')).items[0].priority).toBe('urgent');
+  });
+});
+
+describe('archive', () => {
+  beforeEach(async () => {
+    await call('POST', '/api/project/init?project=alpha', { kind: 'KANBAN', confirm: true });
+    await call('POST', '/api/project/init?project=alpha', { kind: 'QA_BOARD', confirm: true });
+    await call('POST', '/api/project/ops?project=alpha', { kind: 'KANBAN', operations: [{ op: 'createItem', item: { id: 'TASK-1', title: 'Fix login', status: 'todo', priority: 'high' } }] });
+  });
+
+  it('removes the item, creates archive.md with a readable section, and returns an undo id', async () => {
+    const result = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    expect(result.status).toBe(200);
+    expect(result.body.undoId).toEqual(expect.any(String));
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'KANBAN.json'), 'utf8')).items).toEqual([]);
+    const archive = await fs.readFile(path.join(alpha, 'archive.md'), 'utf8');
+    expect(archive).toContain('# Archive');
+    expect(archive).toContain('## TASK-1 — Fix login');
+    expect(archive).toContain('- Archived: 20');
+    expect(archive).toContain('- Source: KANBAN.json');
+    expect(archive).toContain('- Status: todo');
+    expect(archive).toContain('- Priority: high');
+    expect(result.body.snapshot.files.ARCHIVE).toMatchObject({ status: 'ok', file: 'archive.md' });
+  });
+
+  it('appends to an existing archive file without touching its earlier content', async () => {
+    const existing = '# Archive\n\n## TASK-0 — Old\n';
+    await fs.writeFile(path.join(alpha, 'archive.md'), existing);
+    await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    const archive = await fs.readFile(path.join(alpha, 'archive.md'), 'utf8');
+    expect(archive.startsWith(existing)).toBe(true);
+    expect(archive.indexOf('## TASK-0 — Old')).toBeLessThan(archive.indexOf('## TASK-1'));
+  });
+
+  it('undoes an archive: the item returns and a freshly created archive file is removed', async () => {
+    const archived = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    const undone = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: archived.body.undoId });
+    expect(undone.status).toBe(200);
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'KANBAN.json'), 'utf8')).items[0]).toMatchObject({ id: 'TASK-1', status: 'todo', priority: 'high' });
+    await expect(fs.access(path.join(alpha, 'archive.md'))).rejects.toThrow();
+  });
+
+  it('undo restores a pre-existing archive file to its exact previous content', async () => {
+    const existing = '# Archive\n\n## TASK-0 — Old\n';
+    await fs.writeFile(path.join(alpha, 'archive.md'), existing);
+    const archived = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    const undone = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: archived.body.undoId });
+    expect(undone.status).toBe(200);
+    expect(await fs.readFile(path.join(alpha, 'archive.md'), 'utf8')).toBe(existing);
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'KANBAN.json'), 'utf8')).items[0].id).toBe('TASK-1');
+  });
+
+  it('clears inbound references in other documents and restores them on undo', async () => {
+    await call('POST', '/api/project/ops?project=alpha', { kind: 'QA_BOARD', operations: [{ op: 'createItem', item: { id: 'QA-1', title: 'Login fails', task: { document: 'KANBAN', id: 'TASK-1' } } }] });
+    const archived = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    expect(archived.status).toBe(200);
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'QA_BOARD.json'), 'utf8')).items[0].task).toBeUndefined();
+    const undone = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: archived.body.undoId });
+    expect(undone.status).toBe(200);
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'QA_BOARD.json'), 'utf8')).items[0].task).toEqual({ document: 'KANBAN', id: 'TASK-1' });
+  });
+
+  it('refuses unknown items and a second use of the same undo id', async () => {
+    const missing = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-99'] });
+    expect(missing.status).toBe(409);
+    const first = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    const reused = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: first.body.undoId });
+    expect(reused.status).toBe(200);
+    const again = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: first.body.undoId });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('UNDO_UNAVAILABLE');
+  });
+
+  it('refuses to undo after the files changed since the archive', async () => {
+    const archived = await call('POST', '/api/project/archive?project=alpha', { kind: 'KANBAN', ids: ['TASK-1'] });
+    await fs.appendFile(path.join(alpha, 'KANBAN.json'), '\n');
+    const undone = await call('POST', '/api/project/archive-undo?project=alpha', { undoId: archived.body.undoId });
+    expect(undone.status).toBe(409);
+    expect(undone.body.error.code).toBe('UNDO_UNAVAILABLE');
+    // Nothing was restored.
+    expect(JSON.parse(await fs.readFile(path.join(alpha, 'KANBAN.json'), 'utf8')).items).toEqual([]);
   });
 });
 

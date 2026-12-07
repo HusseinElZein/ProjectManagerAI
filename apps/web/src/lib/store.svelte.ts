@@ -5,7 +5,7 @@
 import { DOCUMENT_FILES, type DocumentKind, type JsonDocument, type JsonDocumentKind } from '@pm/core';
 import { ApiError, api, errorMessage } from './api.js';
 import { notifyError } from './toasts.svelte.js';
-import type { DocumentState, ProjectInfo, ProjectPreferences, ProjectSnapshot, WriteResult } from './types.js';
+import type { ArchiveWriteResult, DocumentState, ProjectInfo, ProjectPreferences, ProjectSnapshot, WriteResult } from './types.js';
 
 export type ConnectionState = 'connecting' | 'open' | 'closed';
 
@@ -158,6 +158,33 @@ class ProjectStore {
           : undefined;
       notifyError(issue ? `${errorMessage(error)} First problem: ${issue}.` : errorMessage(error));
       return null;
+    }
+  }
+
+  /** Archives items out of a structured document and into the archive file. */
+  async archive(kind: JsonDocumentKind, ids: string[]): Promise<ArchiveWriteResult | null> {
+    if (this.project === null) return null;
+    try {
+      const result = await api<ArchiveWriteResult>('POST', `/api/project/archive?project=${encodeURIComponent(this.project)}`, { kind, ids });
+      this.snapshot = result.snapshot;
+      for (const failure of result.failed) notifyError(`${DOCUMENT_FILES[failure.document as DocumentKind]} could not be written: ${failure.error}`);
+      return result;
+    } catch (error) {
+      notifyError(errorMessage(error));
+      return null;
+    }
+  }
+
+  /** Undoes a recent archive. Returns false when the undo window has passed or the files changed since. */
+  async undoArchive(undoId: string): Promise<boolean> {
+    if (this.project === null) return false;
+    try {
+      const result = await api<{ snapshot: ProjectSnapshot }>('POST', `/api/project/archive-undo?project=${encodeURIComponent(this.project)}`, { undoId });
+      this.snapshot = result.snapshot;
+      return true;
+    } catch (error) {
+      notifyError(errorMessage(error));
+      return false;
     }
   }
 

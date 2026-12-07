@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DOCUMENT_DESCRIPTIONS, DOCUMENT_FILES, DOCUMENT_TITLES, createDocumentTemplate, createMarkdownTemplate, type DocumentKind } from '@pm/core';
+  import { DOCUMENT_DESCRIPTIONS, DOCUMENT_FILES, DOCUMENT_TITLES, createDocumentTemplate, createMarkdownTemplate, isJsonDocumentKind, type DocumentKind } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { notifySuccess } from '../toasts.svelte.js';
   import Confirm from './Confirm.svelte';
@@ -14,7 +14,7 @@
 
   const file = $derived(DOCUMENT_FILES[kind]);
   const document = $derived(store.state(kind));
-  const isMarkdown = $derived(kind === 'AI_ARCHITECTURE_MAP' || kind === 'TECHNICAL_REPORT');
+  const isMarkdown = $derived(!isJsonDocumentKind(kind));
   /** Starting content the "Create file" action would write, shown so nothing happens unseen. */
   const startingContent = $derived(
     isMarkdown ? createMarkdownTemplate(DOCUMENT_TITLES[kind]) : `${JSON.stringify(createDocumentTemplate(kind as never), null, 2)}\n`,
@@ -26,7 +26,9 @@
       ? `In this repository, create the folder ProjectManagerAi if it does not exist yet, then create ProjectManagerAi/${file} inside it: a Markdown document describing this repository's components, their responsibilities and how they depend on each other. Use headings per component, and reference tasks by their IDs from ProjectManagerAi/KANBAN.json where relevant.`
       : kind === 'TECHNICAL_REPORT'
         ? `In this repository, create the folder ProjectManagerAi if it does not exist yet, then create ProjectManagerAi/${file} inside it: a Markdown document describing the technical decisions made in this repository, the complexity of each area, and known debt and risks. Use a table for complexity, and reference tasks by their IDs from ProjectManagerAi/KANBAN.json where relevant.`
-        : `In this repository, create the folder ProjectManagerAi if it does not exist yet, then create ProjectManagerAi/${file} inside it, in the ProjectManagerAI JSON shape: "enums" (named lists of values with value, label, color and an optional "semantic" of completed, active, blocked, passed or failed), "fields" (columns with types text, number, date, enum or reference), "items" (rows with a unique "id" and a "title") and "view" ("groupBy" names the enum field whose values become board columns). It describes ${DOCUMENT_DESCRIPTIONS[kind].toLowerCase()}. Add this repository's real data as items. Valid JSON, no unknown properties.`,
+        : kind === 'ARCHIVE'
+          ? `In this repository, create the folder ProjectManagerAi if it does not exist yet, then create ProjectManagerAi/${file} inside it: a Markdown document with a top-level "# Archive" heading. Leave it empty; the Project Manager app appends one "## <id> — <title>" section per archived item, with bullets for the archived date, the source document and the field values.`
+          : `In this repository, create the folder ProjectManagerAi if it does not exist yet, then create ProjectManagerAi/${file} inside it, in the ProjectManagerAI JSON shape: "enums" (named lists of values with value, label, color and an optional "semantic" of completed, active, blocked, passed or failed), "fields" (columns with types text, number, date, enum or reference), "items" (rows with a unique "id" and a "title") and "view" ("groupBy" names the enum field whose values become board columns). It describes ${DOCUMENT_DESCRIPTIONS[kind].toLowerCase()}. Add this repository's real data as items. Valid JSON, no unknown properties.`,
   );
 
   async function copyPrompt() {
@@ -79,7 +81,7 @@
 {#if creating}
   <Confirm
     title="Create {file}?"
-    message="This adds {file} to the repository with a starting set of fields and columns and no items."
+    message={isMarkdown ? `This adds ${file} to the repository with a starting heading.` : `This adds ${file} to the repository with a starting set of fields and columns and no items.`}
     details="Everything in it is ordinary project data that you can change from the app afterwards. Existing files are never overwritten."
     confirmLabel="Create file"
     onConfirm={async () => {

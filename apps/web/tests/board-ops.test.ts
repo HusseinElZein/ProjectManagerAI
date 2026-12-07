@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderingOperations, previewOrder } from '../src/lib/board-ops';
+import { matchesSearch, orderingOperations, previewOrder } from '../src/lib/board-ops';
 
 describe('orderingOperations', () => {
   it('sets the grouping value and places an item dropped into another column', () => {
@@ -33,5 +33,31 @@ describe('orderingOperations', () => {
 
   it('leaves the order alone when a drop is not a change', () => {
     expect(orderingOperations(['a', 'b'], ['a', 'b'], ['a', 'b'], { field: 'status', value: 'x' })).toEqual([]);
+  });
+});
+
+describe('matchesSearch', () => {
+  const fields = [
+    ['status', { type: 'enum', enum: 'status' }],
+    ['description', { type: 'text', markdown: true }],
+    ['estimate', { type: 'number' }],
+  ] as const;
+
+  const item = { id: 'TASK-7', title: 'Fix the login flow', status: 'doing', description: 'The **API** rejects valid tokens', estimate: 3 };
+
+  it('matches the id, the title and text such as the description', () => {
+    expect(matchesSearch(item, 'task-7', fields)).toBe(true);
+    expect(matchesSearch(item, 'LOGIN', fields)).toBe(true);
+    expect(matchesSearch(item, 'valid tokens', fields)).toBe(true);
+    expect(matchesSearch(item, 'rejects', fields)).toBe(true);
+  });
+
+  it('strips Markdown so formatting does not hide matches', () => {
+    expect(matchesSearch(item, 'api rejects', fields)).toBe(true);
+  });
+
+  it('does not match unrelated queries and treats an empty query as no filter', () => {
+    expect(matchesSearch(item, 'payments', fields)).toBe(false);
+    expect(matchesSearch(item, '  ', fields)).toBe(true);
   });
 });

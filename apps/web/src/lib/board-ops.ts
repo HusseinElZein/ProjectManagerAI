@@ -2,7 +2,8 @@
  * Pure helpers that turn a drag-and-drop result into document operations.
  * Keeping this free of DOM and framework code makes the ordering rules testable.
  */
-import type { Operation } from '@pm/core';
+import type { FieldDef, Item, Operation } from '@pm/core';
+import { markdownToText } from './format.js';
 
 /**
  * Operations to persist a column's new order.
@@ -68,4 +69,20 @@ export function previewOrder(allIds: readonly string[], operations: readonly Ope
     sequence.splice(position, 0, moving);
   }
   return sequence;
+}
+
+/**
+ * True when `item` matches a board search: the query may hit the id, the
+ * title, or any text such as a description. Markdown is matched as plain text.
+ */
+export function matchesSearch(item: Item, query: string, fields: ReadonlyArray<readonly [string, FieldDef]>): boolean {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') return true;
+  const haystack = [item.id, item.title];
+  for (const [name, def] of fields) {
+    const value = item[name];
+    if (value === undefined || value === null) continue;
+    haystack.push(def.type === 'text' && def.markdown && typeof value === 'string' ? markdownToText(value) : String(value));
+  }
+  return haystack.join(' ').toLowerCase().includes(needle);
 }

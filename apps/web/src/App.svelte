@@ -135,6 +135,8 @@
           <MarkdownPage kind="AI_ARCHITECTURE_MAP" />
         {:else if router.page === 'report'}
           <MarkdownPage kind="TECHNICAL_REPORT" />
+        {:else if router.page === 'archives'}
+          <MarkdownPage kind="ARCHIVE" />
         {/if}
       {/if}
     </main>

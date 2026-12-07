@@ -45,3 +45,8 @@ export interface WriteResult {
   notes: string[];
 }
 
+export interface ArchiveWriteResult extends WriteResult {
+  /** Valid for a short window after the archive; send it back to undo. */
+  undoId: string | null;
+}
+

@@ -13,6 +13,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { watch, type FSWatcher } from 'chokidar';
 import type { FastifyBaseLogger } from 'fastify';
 import {
@@ -22,7 +23,10 @@ import {
   JSON_DOCUMENT_KINDS,
   MARKDOWN_DOCUMENT_KINDS,
   OperationError,
+  appendArchiveContent,
   applyOperations,
+  archiveSection,
+  createArchiveContent,
   createDocumentTemplate,
   createMarkdownTemplate,
   deriveOverview,
@@ -83,6 +87,27 @@ export interface WriteResult {
   written: DocumentKind[];
   failed: Array<{ document: DocumentKind; error: string }>;
   notes: string[];
+}
+
+export interface ArchiveResult {
+  snapshot: ProjectSnapshot;
+  written: DocumentKind[];
+  failed: Array<{ document: DocumentKind; error: string }>;
+  notes: string[];
+  /** Pass this to undoArchive within the undo window. Null when the archive could not be written. */
+  undoId: string | null;
+}
+
+/** How long an archive can be undone after the write succeeded. */
+const UNDO_WINDOW_MS = 6000;
+
+interface PendingArchiveUndo {
+  id: string;
+  expiresAt: number;
+  /** State of the archive file right after the archive write. */
+  archive: { file: string; revisionAfter: string | null; previousContent: string | null };
+  /** Every JSON document the archive touched, with its pre-archive content. */
+  documents: Array<{ kind: JsonDocumentKind; revisionAfter: string; documentBefore: JsonDocument }>;
 }
 
 interface DiskJson {
@@ -151,6 +176,7 @@ export class ProjectStore {
   private overview: Overview = deriveOverview({});
   private fingerprint = '';
   private lock: Promise<unknown> = Promise.resolve();
+  private pendingUndo: PendingArchiveUndo | null = null;
 
   constructor(project: ProjectInfo, private readonly prefs: PreferenceStore, private readonly maxFileBytes: number) {
     this.project = project;
@@ -418,6 +444,156 @@ export class ProjectStore {
     });
   }
 
+  /**
+   * Archives items: removes them from their document, clearing inbound
+   * references, and appends readable Markdown sections to the archive file,
+   * creating it beside the other documents when it does not exist. Returns an
+   * undo id valid for a short window.
+   */
+  async archiveItems(kind: JsonDocumentKind, ids: string[]): Promise<ArchiveResult> {
+    if (!isJsonDocumentKind(kind)) throw notFound(`Unknown document type "${String(kind)}"`);
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) throw badRequest('Select at least one item to archive');
+    return this.serialized(async () => {
+      const disk = await this.readJsonSet();
+      this.rejectInvalid(disk, kind);
+      const entry = disk.get(kind)!;
+      const doc = entry.parsed!;
+      const missing = unique.filter((id) => !doc.items.some((item) => item.id === id));
+      if (missing.length > 0) {
+        throw conflict(`These items do not exist in ${entry.file}: ${missing.join(', ')}. Nothing was archived.`, 'TARGET_MISSING');
+      }
+
+      // Capture before anything changes: the sections to append and the pre-archive documents for undo.
+      const captured = doc.items.filter((item) => unique.includes(item.id));
+      const sections = captured.map((item) => archiveSection(kind, item, doc.fields ?? {}));
+      const documentBefore = structuredClone(doc);
+
+      const archiveFile = this.fileFor('ARCHIVE');
+      const archiveAbs = await resolveInside(this.project.dir, archiveFile);
+      const archiveBefore = await readText(archiveAbs, this.maxFileBytes);
+      const archiveAfter = archiveBefore === null ? createArchiveContent(sections) : appendArchiveContent(archiveBefore.text, sections);
+      if (Buffer.byteLength(archiveAfter, 'utf8') > this.maxFileBytes) {
+        throw badRequest(`${archiveFile} would exceed the ${Math.round(this.maxFileBytes / 1024 / 1024)} MiB file size limit. Nothing was written.`);
+      }
+
+      // Remove the items like deleteItem does, clearing references from every document.
+      let applied;
+      try {
+        applied = applyOperations(
+          kind,
+          doc,
+          unique.map((id) => ({ op: 'deleteItem', id, removeReferences: true })),
+          { documents: this.validSiblings(disk, kind) },
+        );
+      } catch (error) {
+        if (error instanceof OperationError) throw mapOperationError(error);
+        throw error;
+      }
+      const next = applied.document;
+
+      const pending = new Map<JsonDocumentKind, JsonDocument>([[kind, next]]);
+      const validate = (documentKind: JsonDocumentKind, document: JsonDocument) => {
+        const issues = validateJsonDocument(documentKind, document, { documents: this.validSiblings(disk, documentKind, Object.fromEntries(pending)) }).issues;
+        if (hasErrors(issues)) throw badRequest(`Archiving would make ${this.fileFor(documentKind)} invalid. Nothing was written.`, { issues });
+      };
+      validate(kind, next);
+      for (const effect of applied.effects) {
+        const base = pending.get(effect.document) ?? disk.get(effect.document)!.parsed;
+        if (!base) throw conflict(`Cannot clear references: ${this.fileFor(effect.document)} is missing or invalid. Nothing was archived.`, 'DOCUMENT_INVALID');
+        let appliedEffect;
+        try {
+          appliedEffect = applyOperations(effect.document, base, [effect.op]);
+        } catch (error) {
+          if (error instanceof OperationError) throw mapOperationError(error);
+          throw error;
+        }
+        validate(effect.document, appliedEffect.document);
+        pending.set(effect.document, appliedEffect.document);
+      }
+
+      if ((await this.currentRevision(kind)) !== entry.revision) {
+        throw conflict(`${entry.file} changed on disk while the archive was being prepared. Nothing was written. Try again.`);
+      }
+
+      const written: DocumentKind[] = [];
+      const failed: WriteResult['failed'] = [];
+      for (const [documentKind, document] of pending) {
+        const fileEntry = disk.get(documentKind)!;
+        try {
+          const previous = await readText(fileEntry.abs, this.maxFileBytes);
+          await writeFileAtomic(fileEntry.abs, serialize(document, previous?.text ?? null));
+          written.push(documentKind);
+        } catch (error) {
+          failed.push({ document: documentKind, error: messageOf(error) });
+        }
+      }
+
+      // The items are only considered archived once they are out of their document and in the file.
+      let undoId: string | null = null;
+      if (written.includes(kind)) {
+        try {
+          await fs.mkdir(path.dirname(archiveAbs), { recursive: true });
+          await writeFileAtomic(archiveAbs, archiveAfter);
+          await this.refresh();
+          const revisionAfter = this.states.ARCHIVE.revision;
+          const documents = [...pending.keys()]
+            .map((documentKind) => ({ kind: documentKind, revisionAfter: this.states[documentKind].revision, documentBefore: documentKind === kind ? documentBefore : structuredClone(disk.get(documentKind)!.parsed!) }))
+            .filter((part): part is { kind: JsonDocumentKind; revisionAfter: string; documentBefore: JsonDocument } => part.revisionAfter !== null);
+          undoId = randomUUID();
+          this.pendingUndo = { id: undoId, expiresAt: Date.now() + UNDO_WINDOW_MS, archive: { file: archiveFile, revisionAfter, previousContent: archiveBefore?.text ?? null }, documents };
+        } catch (error) {
+          failed.push({ document: 'ARCHIVE', error: messageOf(error) });
+          undoId = null;
+        }
+      }
+      await this.refresh();
+      return { snapshot: this.snapshot(), written, failed, notes: applied.notes, undoId };
+    });
+  }
+
+  /** Restores the most recent archive: items return to their documents and the archive file goes back to its previous content. */
+  async undoArchive(undoId: string): Promise<ProjectSnapshot> {
+    return this.serialized(async () => {
+      const pending = this.pendingUndo;
+      if (!pending || pending.id !== undoId) {
+        throw conflict('There is nothing to undo, or the archived items changed again since. Undo is no longer available.', 'UNDO_UNAVAILABLE');
+      }
+      if (Date.now() > pending.expiresAt) {
+        this.pendingUndo = null;
+        throw conflict('The undo window has passed. Items stay archived; they can be found in the archive file.', 'UNDO_UNAVAILABLE');
+      }
+
+      // Undo only when nothing has touched the files since the archive write.
+      const archiveAbs = await resolveInside(this.project.dir, pending.archive.file);
+      const archiveNow = await readText(archiveAbs, this.maxFileBytes);
+      if ((archiveNow?.revision ?? null) !== pending.archive.revisionAfter) {
+        this.pendingUndo = null;
+        throw conflict(`${pending.archive.file} changed after the archive. Undo is no longer available.`, 'UNDO_UNAVAILABLE');
+      }
+      for (const part of pending.documents) {
+        if ((await this.currentRevision(part.kind)) !== part.revisionAfter) {
+          this.pendingUndo = null;
+          throw conflict(`${this.fileFor(part.kind)} changed after the archive. Undo is no longer available.`, 'UNDO_UNAVAILABLE');
+        }
+      }
+
+      if (pending.archive.previousContent === null) {
+        if (archiveNow !== null) await fs.rm(archiveAbs, { force: true });
+      } else {
+        await writeFileAtomic(archiveAbs, pending.archive.previousContent);
+      }
+      for (const part of pending.documents) {
+        const abs = await this.absoluteFor(part.kind);
+        const current = await readText(abs, this.maxFileBytes);
+        await writeFileAtomic(abs, serialize(part.documentBefore, current?.text ?? null));
+      }
+      this.pendingUndo = null;
+      await this.refresh();
+      return this.snapshot();
+    });
+  }
+
   /** Creates a missing document from its template. Existing files are never overwritten. */
   async initialize(kind: DocumentKind): Promise<ProjectSnapshot> {
     return this.serialized(async () => {
@@ -639,6 +815,20 @@ export class ProjectHub {
   async writeMarkdown(id: string, kind: (typeof MARKDOWN_DOCUMENT_KINDS)[number], content: string, revision: string | null): Promise<ProjectSnapshot> {
     const store = await this.project(id);
     const snapshot = await store.replaceMarkdown(kind, content, revision);
+    this.broadcast(id, { type: 'snapshot', snapshot });
+    return snapshot;
+  }
+
+  async archive(id: string, kind: JsonDocumentKind, ids: string[]): Promise<ArchiveResult> {
+    const store = await this.project(id);
+    const result = await store.archiveItems(kind, ids);
+    this.broadcast(id, { type: 'snapshot', snapshot: result.snapshot });
+    return result;
+  }
+
+  async undoArchive(id: string, undoId: string): Promise<ProjectSnapshot> {
+    const store = await this.project(id);
+    const snapshot = await store.undoArchive(undoId);
     this.broadcast(id, { type: 'snapshot', snapshot });
     return snapshot;
   }

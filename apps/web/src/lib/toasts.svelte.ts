@@ -1,10 +1,21 @@
 /** Transient notifications. */
 export type ToastKind = 'info' | 'error' | 'success';
 
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 export interface Toast {
   id: number;
   kind: ToastKind;
   message: string;
+  action?: ToastAction;
+}
+
+export interface ToastOptions {
+  durationMs?: number;
+  action?: ToastAction;
 }
 
 let sequence = 0;
@@ -12,9 +23,10 @@ let sequence = 0;
 class Toasts {
   items = $state<Toast[]>([]);
 
-  push(kind: ToastKind, message: string, durationMs = kind === 'error' ? 9000 : 4500): void {
+  push(kind: ToastKind, message: string, options: ToastOptions = {}): void {
     const id = ++sequence;
-    this.items = [...this.items, { id, kind, message }];
+    const durationMs = options.durationMs ?? (kind === 'error' ? 9000 : 4500);
+    this.items = [...this.items, { id, kind, message, ...(options.action ? { action: options.action } : {}) }];
     setTimeout(() => this.dismiss(id), durationMs);
   }
 

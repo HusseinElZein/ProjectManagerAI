@@ -26,6 +26,15 @@
   <a href="https://dk.linkedin.com/in/hussein-el-zein-0656b7228">LinkedIn</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/ai-live-board.svg" width="880" alt="An AI agent writes two lines into KANBAN.json and the Kanban board shows the new card the moment the file is saved" />
+</p>
+
+<p align="center">
+  Your AI coding agent edits <code>KANBAN.json</code> — the board shows the new card the moment the file is saved.<br />
+  No refresh, no import, no sync button. The files in your repo are the whole system.
+</p>
+
 <br />
 
 ## Quick start
@@ -53,7 +62,7 @@ docker compose up -d --build
 ```
 ## What it does
 
-Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, an architecture map and a technical report** appear instantly. Everything is derived from six plain files that live in your repo, next to your code:
+Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, an architecture map and a technical report** appear instantly. Everything is derived from plain files that live in your repo, next to your code:
 
 | File | Holds |
 | --- | --- |
@@ -63,6 +72,11 @@ Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, 
 | `QA_RUNS.json` | Test executions |
 | `AI_ARCHITECTURE_MAP.md` | Architecture and dependencies |
 | `TECHNICAL_REPORT.md` | Decisions, complexity and debt |
+| `archive.md` | Archived items, created on first archive |
+
+Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
+
+Every item also has an **Archive** action: it removes the item from its board or list and appends a readable summary to `archive.md` (shown in the **Archives** tab), with an **Undo** button for a few seconds. Boards can be searched by id, title and text such as the description, and a board can be switched between kanban columns and a category-grouped list in *Schema → Board settings* — cards and rows can be dragged between categories in either view.
 
 Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
 
@@ -238,9 +252,9 @@ For development: `npm run dev` recompiles the server on change and serves the fr
 
 ## The project files
 
-The six files can sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten.
+The project files sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten. `archive.md` is different: the app creates it on the first archive and appends to it whenever an item is archived.
 
-The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The two Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
+The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
 
 Details live in [`docs/format.md`](docs/format.md), and a complete working project is in [`examples/demo-project`](examples/demo-project) — point the app at that folder to explore every feature immediately.
 

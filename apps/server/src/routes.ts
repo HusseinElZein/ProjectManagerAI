@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { ALL_DOCUMENT_KINDS, JSON_DOCUMENT_KINDS, isJsonDocumentKind, type DocumentKind, type JsonDocumentKind } from '@pm/core';
+import { ALL_DOCUMENT_KINDS, JSON_DOCUMENT_KINDS, isJsonDocumentKind, type DocumentKind, type JsonDocumentKind, type MarkdownDocumentKind } from '@pm/core';
 import { badRequest, notFound } from './errors.js';
 import { listDirectory } from './browse.js';
 import { findCandidates } from './projects.js';
@@ -158,7 +158,25 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
       return { snapshot: result.snapshot, written: result.written, failed: result.failed, notes: result.notes };
     }
     if (typeof body.content !== 'string') throw badRequest('content must be the Markdown source text');
-    return { snapshot: await hub.writeMarkdown(project, body.kind as 'AI_ARCHITECTURE_MAP' | 'TECHNICAL_REPORT', body.content, body.revision) };
+    return { snapshot: await hub.writeMarkdown(project, body.kind as MarkdownDocumentKind, body.content, body.revision) };
+  });
+
+  /** Archives items out of a structured document and into the project's archive file. */
+  app.post('/api/project/archive', async (request) => {
+    const { project } = parse(z.object({ project: PROJECT }), request.query, 'query');
+    const body = parse(
+      z.object({ kind: JSON_KIND, ids: z.array(z.string().min(1).max(64)).min(1).max(500) }),
+      request.body ?? {},
+      'body',
+    );
+    return hub.archive(project, body.kind, body.ids);
+  });
+
+  /** Undoes a recent archive while its short undo window is open. */
+  app.post('/api/project/archive-undo', async (request) => {
+    const { project } = parse(z.object({ project: PROJECT }), request.query, 'query');
+    const body = parse(z.object({ undoId: z.string().min(1).max(128) }), request.body ?? {}, 'body');
+    return { snapshot: await hub.undoArchive(project, body.undoId) };
   });
 
   app.get('/api/project/file', async (request, reply) => {

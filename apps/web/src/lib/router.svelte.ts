@@ -1,7 +1,7 @@
 /** Hash-based routing: `#/p/<project>/<page>[?item=<id>]`. Works without server-side routes and survives reloads. */
 import { DOCUMENT_TITLES, type DocumentKind } from '@pm/core';
 
-export type Page = 'overview' | 'kanban' | 'qa' | 'cases' | 'runs' | 'architecture' | 'report';
+export type Page = 'overview' | 'kanban' | 'qa' | 'cases' | 'runs' | 'architecture' | 'report' | 'archives';
 
 export interface PageDefinition {
   id: Page;
@@ -18,6 +18,7 @@ export const PAGES: readonly PageDefinition[] = [
   { id: 'runs', label: 'QA Runs', kind: 'QA_RUNS' },
   { id: 'architecture', label: 'Architecture Map', kind: 'AI_ARCHITECTURE_MAP' },
   { id: 'report', label: 'Technical Report', kind: 'TECHNICAL_REPORT' },
+  { id: 'archives', label: 'Archives', kind: 'ARCHIVE' },
 ];
 
 export function pageFor(kind: DocumentKind): Page {

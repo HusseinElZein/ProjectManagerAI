@@ -6,7 +6,7 @@
 
   let { onClose }: { onClose: () => void } = $props();
 
-  const KINDS: DocumentKind[] = ['KANBAN', 'QA_BOARD', 'TEST_CASES', 'QA_RUNS', 'AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT'];
+  const KINDS: DocumentKind[] = ['KANBAN', 'QA_BOARD', 'TEST_CASES', 'QA_RUNS', 'AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT', 'ARCHIVE'];
   const PURPOSE: Record<DocumentKind, string> = {
     KANBAN: 'Development tasks, shown as a board grouped by status',
     QA_BOARD: 'QA items: defects and quality work',
@@ -14,6 +14,7 @@
     QA_RUNS: 'Test executions with actual results, linked to test cases',
     AI_ARCHITECTURE_MAP: 'Architecture, components and dependencies (plain Markdown)',
     TECHNICAL_REPORT: 'Decisions, complexity and debt (plain Markdown)',
+    ARCHIVE: 'Items removed from the boards through archiving (plain Markdown)',
   };
 
   const SEMANTICS = [
@@ -191,6 +192,17 @@
       '> The ledger export scans the whole table — tracked as TASK-5.',
       '',
     ].join('\n'),
+    ARCHIVE: [
+      '# Archive',
+      '',
+      '## TASK-9 — Replace the polling refresh',
+      '',
+      '- Archived: 2026-12-05T10:12:00Z',
+      '- Source: KANBAN.json',
+      '- Status: done',
+      '- Description: Superseded by the WebSocket push; kept for reference.',
+      '',
+    ].join('\n'),
   };
 
   /**
@@ -211,6 +223,16 @@ The owner tracks the whole project through the JSON files in ProjectManagerAi/:
 - QA_BOARD.json — defects and quality work: open, investigating, blocked (waiting on the owner), verified fixed, and the bug history (won't-fix stays listed).
 - TEST_CASES.json — what is tested and what is expected.
 - QA_RUNS.json — proof: one item per executed test run with timestamp, result and what actually happened.
+
+Read them before acting. Never rely on memory of what the files said in an earlier session — the owner may have moved items in between. KANBAN.view.groupBy defines the board columns.
+
+The owner tracks the whole project through the JSON files in ProjectManagerAi/:
+
+- KANBAN.json — development tasks: the workflow statuses, priorities, and what to do next.
+- QA_BOARD.json — defects and quality work: open, investigating, blocked (waiting on the owner), verified fixed, and the bug history (won't-fix stays listed).
+- TEST_CASES.json — what is tested and what is expected.
+- QA_RUNS.json — proof: one item per executed test run with timestamp, result and what actually happened.
+- archive.md — items that left the boards through archiving. Read it for history; never bring an archived id back without being asked.
 
 Read them before acting. Never rely on memory of what the files said in an earlier session — the owner may have moved items in between. KANBAN.view.groupBy defines the board columns.
 
@@ -239,7 +261,7 @@ Recommend ONE next step (not a dump of the list). If it needs a decision, ask fo
 - Never give an item a completed status that was not actually executed and verified in this or a logged run. "Covered by an automated test" is noted as such in the item's description, not recorded as a verified pass.
 - When code behind a completed item changes, reset that item to an active status until it is re-run.
 - Blocked items stay blocked until the block itself is gone; then move them with a note naming what unblocked them.
-- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed.
+- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed. When the owner asks to remove an obsolete item from a board, archive it (see pm-boards-update) instead of deleting it.
 - The app's overview derives from these files — the "semantic" meanings drive the completed and blocked counts, so keep them truthful.
 
 Related: updating the boards after work — use the pm-boards-update skill.`;
@@ -280,16 +302,32 @@ Format rule: the viewer validates the whole file and rejects it on any format vi
 - New work → active; explicitly deferred work → the backlog value; decisions → their own item awaiting the owner.
 - Newly found bugs become QA_BOARD items with the failing evidence in steps; mark one verified (or won't fix) only after the fix is proven — open bugs stay open.
 - Keep the files consistent in the same change: when a run happens, the run entry and the board moves land together.
-- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log.
+- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log. When the owner asks to take an obsolete item off a board, archive it (below) instead of deleting it.
 - Do not write run entries for small changes (doc edits, config, decisions, single fixes) — the board note is enough.
-- Do not duplicate test case detail: runs reference TEST_CASES items; the case holds the steps, the run holds the outcome.`;
+- Do not duplicate test case detail: runs reference TEST_CASES items; the case holds the steps, the run holds the outcome.
+
+## Archiving an item (ProjectManagerAi/archive.md)
+
+When something should leave a board but its history matters — obsolete work, a won't-fix defect, an item superseded by a better one — archive it instead of deleting it. The app's Archive button does exactly this too, so keep the format identical:
+
+1. If ProjectManagerAi/archive.md does not exist, create it with the single heading "# Archive".
+2. Remove the item from its JSON file and append one section per archived item:
+
+   ## TASK-12 — Rate-limit checkout
+
+   - Archived: 2026-12-05T14:20:00Z
+   - Source: KANBAN.json
+   - <field>: <value> — one bullet per field the item had
+
+3. In the same change, remove references pointing at the archived id from the other JSON files (delete the reference property).
+4. Never reuse an archived id and never edit or reorder existing sections — append only.`;
 
   /**
    * Prompt text a user can hand to an AI coding agent that works in the
    * repository. It carries the whole format, per-file examples and the two
    * project-manager skills, so the agent cannot guess.
    */
-  const aiPrompt = `Turn this repository into a ProjectManagerAI project. First read the code, README, issue tracker and existing docs to learn the real current work, known defects and main features — the files below must describe this repository's actual state, not generic sample data. Then create a folder named "ProjectManagerAi" in the repository root and create these six files inside it (UTF-8), and finish by verifying them.
+  const aiPrompt = `Turn this repository into a ProjectManagerAI project. First read the code, README, issue tracker and existing docs to learn the real current work, known defects and main features — the files below must describe this repository's actual state, not generic sample data. Then create a folder named "ProjectManagerAi" in the repository root and create these seven files inside it (UTF-8), and finish by verifying them.
 
 IMPORTANT: the enums, statuses, fields and file names inside the files are proven defaults, not requirements. Keep the JSON shape exactly, but adapt everything inside it to whatever makes sense for THIS project: its own workflow statuses, its own priority scale, its own categories and fields. Add, rename or drop enums and fields freely.
 
@@ -301,6 +339,7 @@ FILES TO CREATE (all inside the ProjectManagerAi folder)
 4. QA_RUNS.json — test executions. Create it with an empty "items" list; runs are recorded later.
 5. AI_ARCHITECTURE_MAP.md — Markdown: components and their responsibilities, how they depend on each other, external services, and a mermaid diagram of the main flow.
 6. TECHNICAL_REPORT.md — Markdown: technical decisions made and why, complexity per area (use a table), and known debt and risks (use callouts). Reference tasks by ID.
+7. archive.md — the archive of items removed from the boards. Create it with the single heading "# Archive" and nothing else. See ARCHIVING below for how it is used.
 
 THE SHAPE SHARED BY THE FOUR JSON FILES
 
@@ -348,6 +387,22 @@ QA_RUNS.json — fields "timestamp" (date, required), "status" (enum with passed
 
 AI_ARCHITECTURE_MAP.md and TECHNICAL_REPORT.md — ordinary Markdown. Use headings, tables, task lists, "> [!warning] Title" callouts, and wikilinks between the documents: [[KANBAN|Kanban]], [[TEST_CASES#Section]], [[QA_BOARD|QA Board]]. Include at least one mermaid code fence in the architecture map.
 
+ARCHIVING (archive.md)
+
+When something should leave a board but its history matters — obsolete work, a won't-fix defect, an item superseded by a better one — archive it instead of deleting it. The app's Archive button does exactly this too, so keep the format identical:
+
+1. If ProjectManagerAi/archive.md does not exist, create it with the single heading "# Archive".
+2. Remove the item from its JSON file and append one section per archived item to archive.md:
+
+## TASK-12 — Rate-limit checkout
+
+- Archived: 2026-12-05T14:20:00Z
+- Source: KANBAN.json
+- <field>: <value> — one bullet per field the item had, using the field's key
+
+3. In the same change, remove references pointing at the archived id from the other JSON files (delete the reference property).
+4. Never reuse an archived id and never edit or reorder existing sections — append only. The id stays reserved forever.
+
 CREATE THE PROJECT-MANAGER SKILLS
 
 So that every future coding session in this repo works through these boards, create these two skill files in the format and location your coding agent uses for skills — NOT inside the ProjectManagerAi folder. For Claude Code that is .claude/skills/<name>/SKILL.md; for Cursor .cursor/rules/<name>.mdc; for other agents use their skills/rules location, or skills/<name>.md in the repository root. The content is the same either way:
@@ -365,6 +420,7 @@ The owner tracks the whole project through the JSON files in ProjectManagerAi/:
 - QA_BOARD.json — defects and quality work: open, investigating, blocked (waiting on the owner), verified fixed, and the bug history (won't-fix stays listed).
 - TEST_CASES.json — what is tested and what is expected.
 - QA_RUNS.json — proof: one item per executed test run with timestamp, result and what actually happened.
+- archive.md — items that left the boards through archiving. Read it for history; never bring an archived id back without being asked.
 
 Read them before acting. Never rely on memory of what the files said in an earlier session — the owner may have moved items in between. KANBAN.view.groupBy defines the board columns.
 
@@ -389,7 +445,7 @@ Keeping the boards true:
 - Never give an item a completed status that was not actually executed and verified in this or a logged run. "Covered by an automated test" is noted as such in the item's description, not recorded as a verified pass.
 - When code behind a completed item changes, reset that item to an active status until it is re-run.
 - Blocked items stay blocked until the block itself is gone; then move them with a note naming what unblocked them.
-- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed.
+- History is kept, never deleted: verified and won't-fix QA items stay on the board; QA_RUNS entries are never edited or removed. When the owner asks to remove an obsolete item from a board, archive it (pm-boards-update) instead of deleting it.
 
 Related: updating the boards after work — use the pm-boards-update skill.
 
@@ -427,7 +483,7 @@ Updating the boards (every change, with or without a run):
 - New work → active; explicitly deferred work → the backlog value; decisions → their own item awaiting the owner.
 - Newly found bugs become QA_BOARD items with the failing evidence in steps; mark one verified (or won't fix) only after the fix is proven — open bugs stay open.
 - Keep the files consistent in the same change: when a run happens, the run entry and the board moves land together.
-- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log.
+- Do not delete history: verified and won't-fix items stay on the boards, past runs stay in the log. When the owner asks to take an obsolete item off a board, archive it (see ARCHIVING at the top of this prompt) instead of deleting it.
 - Do not write run entries for small changes (doc edits, config, decisions, single fixes) — the board note is enough.
 - Do not duplicate test case detail: runs reference TEST_CASES items; the case holds the steps, the run holds the outcome.
 
@@ -442,7 +498,7 @@ VERIFY BEFORE FINISHING
 - Every reference points to an existing item id in the target file.
 - Every required field is present on every item.
 - Every date field is a valid ISO date or a date-time WITH a timezone suffix (Z or +01:00) — a timezone-less date-time such as 2026-12-05T00:00:00 makes the viewer reject the whole file.
-- The six files are inside the ProjectManagerAi folder, and the two skill files are in the agent's own skills location.
+- The seven files are inside the ProjectManagerAi folder, and the two skill files are in the agent's own skills location.
 - Commit the repository.`;
 
   let copied = $state<string | null>(null);
@@ -465,6 +521,7 @@ VERIFY BEFORE FINISHING
     QA_RUNS: 'QA_RUNS.json — the run log',
     AI_ARCHITECTURE_MAP: 'AI_ARCHITECTURE_MAP.md — architecture',
     TECHNICAL_REPORT: 'TECHNICAL_REPORT.md — decisions and debt',
+    ARCHIVE: 'archive.md — archived items',
   };
 </script>
 

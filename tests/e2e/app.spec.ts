@@ -182,6 +182,32 @@ test('a file that becomes invalid is reported, keeps the last valid view and rec
   await expect(page.getByRole('button', { name: 'New task' })).toBeEnabled();
 });
 
+test('archiving removes a task into archive.md, shows it in Archives, and Undo brings it back', async ({ page }) => {
+  await page.goto('/#/p/sample/kanban');
+  const card = page.getByRole('button', { name: 'TASK-E2E: Changed on disk behind the app' });
+  await expect(card).toBeVisible();
+
+  await page.getByRole('button', { name: 'Archive TASK-E2E' }).click();
+  await expect(card).toHaveCount(0);
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await expect(undo).toBeVisible();
+
+  // The same file is rendered by the Archives tab; this proves it was written before anything reads it from the host.
+  await page.getByRole('link', { name: 'Archives' }).click();
+  await expect(page.getByRole('heading', { name: 'TASK-E2E — Changed on disk behind the app' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Kanban' }).click();
+  await undo.click();
+  await expect(card).toBeVisible({ timeout: 20_000 });
+
+  // The freshly created archive file is gone again and the task is back in KANBAN.json.
+  // Polled because a Docker Desktop bind mount can lag a moment behind the container's writes.
+  await expect(async () => {
+    await expect(fs.access(file('archive.md'))).rejects.toThrow();
+    expect((await readJson('KANBAN.json')).items.some((item: any) => item.id === 'TASK-E2E')).toBe(true);
+  }).toPass({ timeout: 20_000 });
+});
+
 test('the Markdown editor saves the source and renders it in read mode', async ({ page }) => {
   await page.goto('/#/p/sample/report');
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();

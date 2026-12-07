@@ -1,6 +1,6 @@
 # Project file format
 
-A project is a folder with up to six files. The files are the only source of truth: the app reads them, writes them, and watches them. There is no database.
+A project is a folder with up to seven files. The files are the only source of truth: the app reads them, writes them, and watches them. There is no database.
 
 The folder is searched for files with these exact names (case-sensitive). Files in the folder root are preferred; otherwise the first match within three folder levels is used. A different file can be chosen per document in the app ("Use an existing file…").
 
@@ -12,8 +12,13 @@ The folder is searched for files with these exact names (case-sensitive). Files 
 | `QA_RUNS.json` | JSON | Test executions, each optionally linked to a test case. |
 | `AI_ARCHITECTURE_MAP.md` | Markdown | Architecture and dependencies. |
 | `TECHNICAL_REPORT.md` | Markdown | Decisions, complexity and debt. |
+| `archive.md` | Markdown | Archived items. Written by the app; read on the Archives tab. |
 
 Missing files are not an error. Their page offers to create the file with a starting set of fields, or to map an existing one. `AI_ARCHITECTURE_MAP.md` is only the file's name; the app has no AI features.
+
+## Archiving
+
+Every item on the boards and lists has an **Archive** action. It removes the item from its document, clears references to it from the other documents, and appends one Markdown section per item to `archive.md` — creating the file with an `# Archive` heading when it does not exist. An Undo button in the corner restores the most recent archive for a few seconds. There is no restore beyond that window; the archive is plain Markdown, edited like any other file.
 
 A complete example is in [`examples/demo-project`](../examples/demo-project).
 

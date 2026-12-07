@@ -244,10 +244,12 @@
 
   let groupBy = $state('');
   let visibleFields = $state<string[]>([]);
+  let layout = $state<'kanban' | 'list'>('kanban');
 
   function loadView() {
     groupBy = doc?.view?.groupBy ?? '';
     visibleFields = [...(doc?.view?.cardFields ?? [])];
+    layout = doc?.view?.layout === 'list' ? 'list' : 'kanban';
   }
   loadView();
 
@@ -256,6 +258,7 @@
   async function saveView() {
     const view: ViewSettings = {};
     if (isBoard && groupBy) view.groupBy = groupBy;
+    if (isBoard && layout === 'list') view.layout = layout;
     if (visibleFields.length > 0) view.cardFields = visibleFields.filter((name) => doc?.fields?.[name] !== undefined);
     await apply([{ op: 'setView', view }], 'Board settings saved');
   }
@@ -492,6 +495,24 @@
             {#each enumFields as name (name)}<option value={name}>{fieldLabel(name, doc?.fields?.[name])}</option>{/each}
           </select>
           <p class="mt-1 text-xs text-muted">Columns are generated from this enum field's values.</p>
+        </div>
+
+        <div>
+          <span class="label">Board layout</span>
+          <div class="flex flex-wrap gap-4 text-sm">
+            <label class="flex items-center gap-1.5">
+              <input type="radio" name="pm-board-layout" class="accent-(--color-accent)" value="kanban" bind:group={layout} disabled={busy} />
+              Kanban columns
+            </label>
+            <label class="flex items-center gap-1.5">
+              <input type="radio" name="pm-board-layout" class="accent-(--color-accent)" value="list" bind:group={layout} disabled={busy} />
+              List, one section per category
+            </label>
+          </div>
+          <p class="mt-1 text-xs text-muted">
+            The list keeps every action — open, edit, archive, create in a category — and rows can still be dragged
+            between categories to change their value.
+          </p>
         </div>
       {/if}
 

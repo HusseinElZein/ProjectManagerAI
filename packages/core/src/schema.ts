@@ -49,6 +49,7 @@ const viewSchema = {
   properties: {
     groupBy: { type: 'string', minLength: 1 },
     cardFields: { type: 'array', items: { type: 'string', minLength: 1 }, maxItems: 50 },
+    layout: { type: 'string', enum: ['kanban', 'list'] },
   },
   additionalProperties: false,
 } as const;

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <!-- ============ Left: your AI agent edits KANBAN.json ============ -->
+  <g>
+    <rect x="40" y="60" width="470" height="380" rx="14" fill="#131316" stroke="#222226" />
+    <circle cx="64" cy="84" r="5" fill="#ff5f57" />
+    <circle cx="82" cy="84" r="5" fill="#febc2e" />
+    <circle cx="100" cy="84" r="5" fill="#28c840" />
+    <text x="130" y="89" font-size="12.5" fill="#8a8a93" font-family="ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace">KANBAN.json</text>
+    <text x="492" y="89" font-size="12" fill="#4ade80" text-anchor="end">✦ AI agent</text>
+    <line x1="40" y1="104" x2="510" y2="104" stroke="#222226" />
+
+    <g font-size="12.5" font-family="ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace" fill="#8a8a93">
+      <text x="64" y="136" fill="#a1a1aa">{</text>
+      <text x="64" y="158">  "enums": { "status": [ … ] },</text>
+      <text x="64" y="180">  "fields": { "status", "priority", … },</text>
+      <text x="64" y="202">  "items": [</text>
+      <text x="64" y="224">    { "id": "TASK-11", "title": "Add SSO login",</text>
+      <text x="86" y="246">      "status": "done" },</text>
+    </g>
+
+    <!-- The lines the agent just wrote -->
+    <rect x="52" y="260" width="446" height="64" rx="6" fill="#4ade80" opacity="0.08" />
+    <rect x="52" y="260" width="3" height="64" rx="1.5" fill="#4ade80" />
+    <g font-size="12.5" font-family="ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace" fill="#d9f7e6">
+      <text x="68" y="280"><tspan fill="#4ade80">+</tspan> { "id": "TASK-12", "title": "Rate-limit checkout",</text>
+      <text x="86" y="300"><tspan fill="#4ade80">+</tspan>   "status": "building", "priority": "high" }</text>
+    </g>
+    <g font-size="12.5" font-family="ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace" fill="#8a8a93">
+      <text x="64" y="348">  ]</text>
+      <text x="64" y="370" fill="#a1a1aa">}</text>
+    </g>
+
+    <rect x="64" y="392" width="230" height="26" rx="13" fill="#4ade80" opacity="0.12" />
+    <text x="80" y="409" font-size="12" fill="#4ade80">✦ file saved · 2 lines added</text>
+  </g>
+
+  <!-- ============ The live watch, left to right ============ -->
+  <text x="552" y="216" font-size="11.5" fill="#8a8a93" text-anchor="middle">file saved</text>
+  <path d="M 520 246 C 550 246, 556 246, 584 246" fill="none" stroke="#4ade80" stroke-width="2" />
+  <path d="M 584 246 l -9 -5 v 10 Z" fill="#4ade80" />
+  <rect x="527" y="262" width="50" height="22" rx="11" fill="#4ade80" opacity="0.12" />
+  <text x="552" y="277" font-size="11.5" fill="#4ade80" text-anchor="middle">live</text>
+
+  <!-- ============ Right: the board already shows it ============ -->
+  <g>
+    <rect x="610" y="60" width="470" height="380" rx="14" fill="#131316" stroke="#222226" />
+    <circle cx="634" cy="84" r="5" fill="#ff5f57" />
+    <circle cx="652" cy="84" r="5" fill="#febc2e" />
+    <circle cx="670" cy="84" r="5" fill="#28c840" />
+    <text x="700" y="89" font-size="12.5" fill="#8a8a93">Project Manager — Kanban</text>
+    <circle cx="1014" cy="84.5" r="4" fill="#4ade80" />
+    <text x="1066" y="89" font-size="12" fill="#8a8a93" text-anchor="end">Live</text>
+    <line x1="610" y1="104" x2="1080" y2="104" stroke="#222226" />
+
+    <!-- Column: Ready -->
+    <g>
+      <rect x="626" y="120" width="138" height="284" rx="12" fill="#1b1b1f" stroke="#222226" />
+      <circle cx="642" cy="140" r="4" fill="#38bdf8" />
+      <text x="652" y="144" font-size="12" fill="#ededed" font-weight="600">Ready</text>
+      <text x="750" y="144" font-size="11" fill="#8a8a93" text-anchor="end">2</text>
+      <g>
+        <rect x="634" y="156" width="122" height="52" rx="8" fill="#131316" stroke="#222226" />
+        <text x="642" y="174" font-size="11" fill="#ededed" font-weight="600">Fix stale cart</text>
+        <rect x="642" y="182" width="34" height="14" rx="7" fill="#fbbf24" opacity="0.16" />
+        <text x="659" y="192.5" font-size="9.5" fill="#fbbf24" text-anchor="middle">High</text>
+        <text x="748" y="200" font-size="9.5" fill="#8a8a93" text-anchor="end">TASK-4</text>
+      </g>
+      <g>
+        <rect x="634" y="216" width="122" height="52" rx="8" fill="#131316" stroke="#222226" />
+        <text x="642" y="234" font-size="11" fill="#ededed" font-weight="600">Add SSO login</text>
+        <rect x="642" y="242" width="44" height="14" rx="7" fill="#a78bfa" opacity="0.16" />
+        <text x="664" y="252.5" font-size="9.5" fill="#a78bfa" text-anchor="middle">Medium</text>
+        <text x="748" y="260" font-size="9.5" fill="#8a8a93" text-anchor="end">TASK-11</text>
+      </g>
+    </g>
+
+    <!-- Column: Being built — the new card has just appeared -->
+    <g>
+      <rect x="776" y="120" width="138" height="284" rx="12" fill="#1b1b1f" stroke="#222226" />
+      <circle cx="792" cy="140" r="4" fill="#60a5fa" />
+      <text x="802" y="144" font-size="12" fill="#ededed" font-weight="600">Being built</text>
+      <text x="900" y="144" font-size="11" fill="#8a8a93" text-anchor="end">3</text>
+      <g>
+        <rect x="784" y="156" width="122" height="66" rx="8" fill="#131316" stroke="#4ade80" />
+        <text x="792" y="174" font-size="11" fill="#ededed" font-weight="600">Rate-limit checkout</text>
+        <rect x="792" y="182" width="34" height="14" rx="7" fill="#fbbf24" opacity="0.16" />
+        <text x="809" y="192.5" font-size="9.5" fill="#fbbf24" text-anchor="middle">High</text>
+        <rect x="830" y="182" width="30" height="14" rx="7" fill="#818cf8" opacity="0.16" />
+        <text x="845" y="192.5" font-size="9.5" fill="#818cf8" text-anchor="middle">API</text>
+        <text x="798" y="213" font-size="9.5" fill="#4ade80">✦ just now</text>
+        <text x="898" y="213" font-size="9.5" fill="#8a8a93" text-anchor="end">TASK-12</text>
+      </g>
+      <g>
+        <rect x="784" y="230" width="122" height="52" rx="8" fill="#131316" stroke="#222226" />
+        <text x="792" y="248" font-size="11" fill="#ededed" font-weight="600">Idempotency keys</text>
+        <rect x="792" y="256" width="30" height="14" rx="7" fill="#818cf8" opacity="0.16" />
+        <text x="807" y="266.5" font-size="9.5" fill="#818cf8" text-anchor="middle">API</text>
+        <text x="898" y="274" font-size="9.5" fill="#8a8a93" text-anchor="end">TASK-1</text>
+      </g>
+    </g>
+
+    <!-- Column: In review -->
+    <g>
+      <rect x="926" y="120" width="138" height="284" rx="12" fill="#1b1b1f" stroke="#222226" />
+      <circle cx="942" cy="140" r="4" fill="#a78bfa" />
+      <text x="952" y="144" font-size="12" fill="#ededed" font-weight="600">In review</text>
+      <text x="1050" y="144" font-size="11" fill="#8a8a93" text-anchor="end">1</text>
+      <g>
+        <rect x="934" y="156" width="122" height="52" rx="8" fill="#131316" stroke="#222226" />
+        <text x="942" y="174" font-size="11" fill="#ededed" font-weight="600">Saved payments</text>
+        <rect x="942" y="182" width="34" height="14" rx="7" fill="#38bdf8" opacity="0.16" />
+        <text x="959" y="192.5" font-size="9.5" fill="#38bdf8" text-anchor="middle">Low</text>
+        <text x="1048" y="200" font-size="9.5" fill="#8a8a93" text-anchor="end">TASK-3</text>
+      </g>
+    </g>
+  </g>
+</svg>

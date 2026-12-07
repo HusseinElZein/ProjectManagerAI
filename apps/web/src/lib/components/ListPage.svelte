@@ -3,6 +3,7 @@
   import { store } from '../store.svelte.js';
   import { pageFor, router } from '../router.svelte.js';
   import { createItemDialogs } from '../item-dialogs.svelte.js';
+  import { archiveItems } from '../archive.js';
   import { displayValue, fieldLabel, formatRelative, isReference, markdownToText } from '../format.js';
   import { documentsOf } from '../schema-ops.js';
   import { notifyError, notifySuccess } from '../toasts.svelte.js';
@@ -235,9 +236,9 @@
             <tbody>
               {#each rows as item (item.id)}
                 <tr
-                  class="border-b border-line transition-colors duration-100 hover:bg-surface-2 {activeId === item.id ? 'bg-accent-soft/50' : ''}"
-                  onclick={() => (activeId = item.id)}
-                  ondblclick={() => dialogs.openView(item.id)}
+                  class="cursor-pointer border-b border-line transition-colors duration-100 hover:bg-surface-2 {activeId === item.id ? 'bg-accent-soft/50' : ''}"
+                  onclick={() => { activeId = item.id; dialogs.openView(item.id); }}
+                  onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); activeId = item.id; dialogs.openView(item.id); } }}
                   tabindex="0"
                   aria-selected={activeId === item.id}
                 >
@@ -255,9 +256,14 @@
                     </td>
                   {/each}
                   <td class="px-3 py-2 text-right">
-                    <button class="btn btn-ghost px-1.5" type="button" aria-label="Edit {item.id}" title="Edit" onclick={(event) => { event.stopPropagation(); dialogs.openEdit(item.id); }}>
-                      <Icon name="pencil" size={14} />
-                    </button>
+                    <span class="inline-flex items-center gap-0.5">
+                      <button class="btn btn-ghost px-1.5" type="button" aria-label="Edit {item.id}" title="Edit" onclick={(event) => { event.stopPropagation(); dialogs.openEdit(item.id); }}>
+                        <Icon name="pencil" size={14} />
+                      </button>
+                      <button class="btn btn-ghost px-1.5" type="button" aria-label="Archive {item.id}" title="Archive" onclick={(event) => { event.stopPropagation(); void archiveItems(kind, [item.id]); }}>
+                        <Icon name="archive" size={14} />
+                      </button>
+                    </span>
                   </td>
                 </tr>
               {/each}
@@ -275,7 +281,10 @@
               <p class="font-mono text-xs text-muted">{activeItem.id}</p>
               <h2 class="text-base font-semibold break-words">{activeItem.title}</h2>
             </div>
-            <button class="btn px-2" type="button" title="Edit" onclick={() => dialogs.openEdit(activeItem.id)}><Icon name="pencil" size={14} /></button>
+            <span class="flex shrink-0 items-center gap-0.5">
+              <button class="btn px-2" type="button" title="Edit" aria-label="Edit {activeItem.id}" onclick={() => dialogs.openEdit(activeItem.id)}><Icon name="pencil" size={14} /></button>
+              <button class="btn px-2" type="button" title="Archive" aria-label="Archive {activeItem.id}" onclick={() => void archiveItems(kind, [activeItem.id])}><Icon name="archive" size={14} /></button>
+            </span>
           </div>
           <dl class="mt-3 space-y-3">
             {#each fields as [name, def] (name)}
@@ -301,7 +310,7 @@
               </ul>
             </div>
           {/if}
-          <p class="mt-4 text-xs text-muted">Tip: double-click a row to edit it.</p>
+          <p class="mt-4 text-xs text-muted">Tip: click a row to open it; the pencil opens the edit form directly.</p>
         {/if}
       </aside>
     </div>

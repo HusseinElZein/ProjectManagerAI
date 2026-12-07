@@ -25,6 +25,7 @@
     send: ['M22 2 11 13', 'M22 2 15 22l-4-9-9-4Z'],
     info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 16v-4', 'M12 8h.01'],
     board: ['M3 3h7v18H3z', 'M14 3h7v12h-7z'],
+    archive: ['M21 8v13H3V8', 'M1 3h22v5H1z', 'M10 12h4'],
   };
 
   let { name, size = 16, class: className = '' }: { name: string; size?: number; class?: string } = $props();

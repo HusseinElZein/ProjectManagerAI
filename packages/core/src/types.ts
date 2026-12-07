@@ -6,7 +6,7 @@
 export const JSON_DOCUMENT_KINDS = ['KANBAN', 'QA_BOARD', 'TEST_CASES', 'QA_RUNS'] as const;
 export type JsonDocumentKind = (typeof JSON_DOCUMENT_KINDS)[number];
 
-export const MARKDOWN_DOCUMENT_KINDS = ['AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT'] as const;
+export const MARKDOWN_DOCUMENT_KINDS = ['AI_ARCHITECTURE_MAP', 'TECHNICAL_REPORT', 'ARCHIVE'] as const;
 export type MarkdownDocumentKind = (typeof MARKDOWN_DOCUMENT_KINDS)[number];
 
 export type DocumentKind = JsonDocumentKind | MarkdownDocumentKind;
@@ -24,6 +24,7 @@ export const DOCUMENT_FILES: Record<DocumentKind, string> = {
   QA_RUNS: 'QA_RUNS.json',
   AI_ARCHITECTURE_MAP: 'AI_ARCHITECTURE_MAP.md',
   TECHNICAL_REPORT: 'TECHNICAL_REPORT.md',
+  ARCHIVE: 'archive.md',
 };
 
 export const DOCUMENT_TITLES: Record<DocumentKind, string> = {
@@ -33,6 +34,7 @@ export const DOCUMENT_TITLES: Record<DocumentKind, string> = {
   QA_RUNS: 'QA Runs',
   AI_ARCHITECTURE_MAP: 'AI Architecture Map',
   TECHNICAL_REPORT: 'Technical Report',
+  ARCHIVE: 'Archives',
 };
 
 export const DOCUMENT_DESCRIPTIONS: Record<DocumentKind, string> = {
@@ -42,6 +44,7 @@ export const DOCUMENT_DESCRIPTIONS: Record<DocumentKind, string> = {
   QA_RUNS: 'Test executions and actual results',
   AI_ARCHITECTURE_MAP: 'Architecture and dependencies',
   TECHNICAL_REPORT: 'Technical decisions, complexity and debt',
+  ARCHIVE: 'Items removed from the boards through archiving',
 };
 
 export function isJsonDocumentKind(value: unknown): value is JsonDocumentKind {
@@ -96,6 +99,8 @@ export interface ViewSettings {
   groupBy?: string;
   /** Fields shown on cards. */
   cardFields?: string[];
+  /** How a board is rendered: kanban columns (default) or a list per category. */
+  layout?: 'kanban' | 'list';
 }
 
 /** Links to an item by document kind and ID. */

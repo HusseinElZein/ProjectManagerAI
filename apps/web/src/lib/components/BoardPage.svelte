@@ -3,6 +3,7 @@
   import { store } from '../store.svelte.js';
   import { router } from '../router.svelte.js';
   import { createItemDialogs } from '../item-dialogs.svelte.js';
+  import { archiveItems } from '../archive.js';
   import { SEMANTIC_GLYPH, SEMANTIC_LABEL, fieldLabel, toneClass } from '../format.js';
   import { notifyError } from '../toasts.svelte.js';
   import Board from './Board.svelte';
@@ -20,6 +21,7 @@
   let schemaOpen = $state(false);
   let schemaTab = $state<'fields' | 'enums' | 'view'>('fields');
   let filter = $state<{ field: string; value: string } | null>(null);
+  let search = $state('');
 
   const docState = $derived(store.state(kind));
   const doc = $derived(docState?.document ?? null);
@@ -98,7 +100,12 @@
 </script>
 
 <div class="space-y-4">
-  <DocumentToolbar {kind} {noun} onCreate={() => dialogs.openNew()} onSchema={() => openSchema('fields')} />
+  <DocumentToolbar {kind} {noun} onCreate={() => dialogs.openNew()} onSchema={() => openSchema('fields')}>
+    <div class="relative">
+      <Icon name="search" class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" size={14} />
+      <input class="input w-56 pl-8" type="search" placeholder="Search {noun}s…" bind:value={search} aria-label="Search {noun}s by id, title or description" />
+    </div>
+  </DocumentToolbar>
 
   {#if !docState}
     <p class="text-sm text-muted">Loading…</p>
@@ -183,10 +190,12 @@
     <Board
       {kind}
       {filter}
+      {search}
       onCreate={() => dialogs.openNew()}
       onCreateIn={(value) => dialogs.openNew(groupBy ? { [groupBy]: value } : {})}
       onOpen={(id) => dialogs.openView(id)}
       onEdit={(id) => dialogs.openEdit(id)}
+      onArchive={(id) => void archiveItems(kind, [id])}
       onConfigure={() => openSchema('view')}
     />
   {/if}

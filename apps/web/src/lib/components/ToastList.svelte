@@ -25,6 +25,16 @@
         <Icon name={ICON[toast.kind]} />
       </span>
       <span class="flex-1 break-words">{toast.message}</span>
+      {#if toast.action}
+        <button
+          class="btn btn-primary h-7 shrink-0 px-2 text-xs"
+          type="button"
+          onclick={() => {
+            toast.action?.run();
+            toasts.dismiss(toast.id);
+          }}
+        >{toast.action.label}</button>
+      {/if}
       <button class="btn btn-ghost px-1" type="button" aria-label="Dismiss notification" onclick={() => toasts.dismiss(toast.id)}>
         <Icon name="x" size={14} />
       </button>
