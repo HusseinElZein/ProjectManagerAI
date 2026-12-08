@@ -14,15 +14,15 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="https://github.com/HusseinElZein/ProjectManagerAI/releases/latest"><img src="https://img.shields.io/github/v/release/HusseinElZein/ProjectManagerAI?sort=semver" alt="GitHub release" /></a>
-  <a href="https://github.com/HusseinElZein/ProjectManagerAI/pkgs/container/projectmanagerai"><img src="https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white" alt="Docker image on GHCR" /></a>
+  <a href="https://github.com/HusseinElZein/ProjectManagerAI/packages/container/projectmanagerai"><img src="https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white" alt="Docker image on GHCR" /></a>
   <img src="https://img.shields.io/badge/storage-files%20in%20your%20repo-8ab4f8" alt="Storage: files in your repo" />
   <img src="https://img.shields.io/badge/architecture-local--first-34d399" alt="Local-first" />
   <img src="https://img.shields.io/badge/AI-independent-a78bfa" alt="AI independent" />
 </p>
 
 <p align="center">
-  Made by <strong>Hussein El-Zein</strong>&nbsp;·
-  <a href="https://github.com/HusseinElZein">GitHub</a>&nbsp;·
+  Made by <strong>Hussein El-Zein</strong>&nbsp;&nbsp;·&nbsp;
+  <a href="https://github.com/HusseinElZein">GitHub</a>&nbsp;&nbsp;·&nbsp;
   <a href="https://dk.linkedin.com/in/hussein-el-zein-0656b7228">LinkedIn</a>
 </p>
 
@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  Your AI coding agent edits <code>KANBAN.json</code> — the board shows the new card the moment the file is saved.<br />
+  Your AI coding agent edits <code>KANBAN.json</code> → the board shows the new card the moment the file is saved.<br />
   No refresh, no import, no sync button. The files in your repo are the whole system.
 </p>
 
@@ -49,7 +49,17 @@ docker run --pull always -d --name project-manager \
   ghcr.io/husseinelzein/projectmanagerai:latest
 ```
 
-Then open <http://127.0.0.1:8090>, click **Projects → Browse…**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
+**If you are on Windows, use this command in PowerShell:**
+
+```powershell
+docker run --pull always -d --name project-manager `
+  -p 127.0.0.1:8090:8090 `
+  -v "${HOME}:/projects" `
+  -v project-manager-data:/data `
+  ghcr.io/husseinelzein/projectmanagerai:latest
+```
+
+Then open <http://127.0.0.1:8090>, click **Projects → Browse**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
 
 > **Prefer Docker Compose or building from source?** Clone the repo and use `docker compose up -d --build` — see [Run it](#run-it).
 
@@ -76,7 +86,7 @@ Point it at a repository — a **Kanban board, a QA board, test cases, QA runs, 
 
 Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
 
-Every item also has an **Archive** action: it removes the item from its board or list and appends a readable summary to `archive.md` (shown in the **Archives** tab), with an **Undo** button for a few seconds. Boards can be searched by id, title and text such as the description, and a board can be switched between kanban columns and a category-grouped list in *Schema → Board settings* — cards and rows can be dragged between categories in either view.
+Every item also has an **Archive** action: it removes the item from its board or list and appends a readable summary to `archive.md` (shown in the **Archives** tab), with an **Undo** button for a few seconds. Boards can be searched by ID, title and text such as the description, and a board can be switched between kanban columns and a category-grouped list in *Schema → Board settings* — cards and rows can be dragged between categories in either view.
 
 Drag cards between columns, edit anything, write Markdown — and every change is validated and written straight back to those files. Edit a file in your editor and the app updates live. Commit, diff, branch and review your project management exactly like your code.
 
@@ -111,7 +121,7 @@ Project Manager ships **no AI model, no API keys and no provider lock-in**. It w
 - OpenAI Codex
 - Gemini CLI
 - OpenCode
-- …or any other file-capable coding agent
+- — or any other file-capable coding agent
 
 The built-in **setup guide** (in the app) generates a ready-to-paste prompt that has your agent create and fill all the project files — the boards, docs and the archive — for your repository, plus two reusable skills (`pm-boards` and `pm-boards-update`) that keep the agent working through the boards from then on.
 
@@ -148,14 +158,14 @@ Your project data stays portable, human-readable and version-controlled, forever
 ```mermaid
 flowchart LR
     repo["📁 Your repository<br/>KANBAN.json · QA_BOARD.json<br/>TEST_CASES.json · QA_RUNS.json<br/>architecture + report (Markdown)"]
-    app["🧭 Project Manager<br/>boards · lists · overview<br/>live updates · validated writes"]
+    app["🎨 Project Manager<br/>boards · lists · overview<br/>live updates · validated writes"]
     you(["👤 You"])
     agent(["🤖 Your AI agent (optional)"])
 
-    you -- "click, drag, edit" --> app
-    app -- "reads & watches live" --> repo
-    app -- "validates, then writes" --> repo
-    agent -- "reads & updates the same files" --> repo
+    you -->|"click, drag, edit"| app
+    app -->|"reads & watches live"| app
+    app -->|"validates, then writes"| repo
+    agent -->|"reads & updates the same files"| repo
 ```
 
 ## See it
@@ -207,8 +217,8 @@ docker compose up -d --build
 Open <http://127.0.0.1:8090>.
 
 - **Which folder the app can see:** by default Compose mounts your home folder (`~` — resolved on Windows, macOS and Linux alike) at `/projects`, so the folder picker starts on your PC with nothing to configure. To mount something narrower, override for one run: `PMAI_PROJECTS=~/repos docker compose up -d --build`.
-- **A different port:** `PORT=3000 docker compose up -d --build` → <http://127.0.0.1:3000>.
-- **Link a folder:** click **Projects**, then **Browse…** to click through to the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`.
+- **A different port:** `PORT=3000 docker compose up -d --build` — `127.0.0.1:3000`.
+- **Link a folder:** click **Projects**, then **Browse** to click through the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`.
 - **Remembered everywhere:** the list of linked folders is kept in a small JSON file in the `prefs` volume. It survives restarts and rebuilds; `docker compose down -v` erases it.
 - **Change detection:** the app polls files every second by default so edits appear even on systems that drop file-change notifications. On Linux, set `WATCH_POLL_MS=0` to rely on native change events instead.
 - **Keep it local:** the app writes to your disk and has no login — keep it on `127.0.0.1`. Behind a reverse proxy, pass `ALLOWED_HOSTS=pm.example.com`.
@@ -216,7 +226,7 @@ Open <http://127.0.0.1:8090>.
 <details>
 <summary><strong>Optional: connect your coding agent</strong></summary>
 
-Open the in-app **setup guide**: it shows the complete file format, a working example per file, and a ready-to-paste prompt that has your agent create all the project files, including how to archive — plus the two `pm-boards` skills that keep the agent working through the boards from then on. This step is entirely optional; the app works fully without it.
+Open the in-app **setup guide**: it shows the complete file format, a working example per file, and a ready-to-paste prompt that has your agent create all the project files — the boards, docs and the archive — for your repository, plus two reusable skills (`pm-boards` and `pm-boards-update`) that keep the agent working through the boards from then on. This step is entirely optional; the app works fully without it.
 
 </details>
 
@@ -229,7 +239,7 @@ Open the in-app **setup guide**: it shows the complete file format, a working ex
 | `HOST` | `0.0.0.0` | Address to bind; set `127.0.0.1` to refuse other machines |
 | `PREFS_FILE` | `data/prefs.json` | Where linked folders are stored |
 | `WATCH_POLL_MS` | `1000` | Poll files at this interval as a fallback for missed change events; set to `0` to disable polling |
-| `DEBOUNCE_MS` | `150` | Wait after a file changes before reloading |
+| `DEBOUNCE_MS` | `150` | Wait after a file change before reloading |
 | `ALLOWED_HOSTS` | empty | Extra hostnames accepted in the Host header |
 | `MAX_FILE_BYTES` | `2097152` | Largest project file read or written |
 | `MAX_BODY_BYTES` | `8388608` | Largest request body |
@@ -252,9 +262,11 @@ For development: `npm run dev` recompiles the server on change and serves the fr
 
 ## The project files
 
-The project files sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file…** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten. `archive.md` is different: the app creates it on the first archive and appends to it whenever an item is archived.
+The project files sit in the folder you link — at its root or inside it (the setup guide's prompt uses a `ProjectManagerAi` folder by convention) — and **Use an existing file↗** can point a tab at any file. Start with an empty folder if you like: a missing file can be created from its tab with a sensible starting structure, and nothing is ever overwritten. `archive.md` is different: the app creates it on the first archive and appends to it whenever an item is archived.
 
-The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns). The Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[[wikilinks]]` between the documents.
+The four JSON files share one shape — `enums` (named lists of values, with colors and optional meanings such as *completed* or *blocked*), `fields` (the columns an item can have: text, number, date, enum or references to items in the other files), `items` (rows with a stable `id` and a `title`) and `view` (which enum makes the board columns).
+
+The Markdown files are ordinary Markdown: tables, task lists, math, Mermaid diagrams, callouts, and `[wikilinks](wikilinks)` between the documents.
 
 Details live in [`docs/format.md`](docs/format.md), and a complete working project is in [`examples/demo-project`](examples/demo-project) — point the app at that folder to explore every feature immediately.
 
@@ -262,4 +274,4 @@ Details live in [`docs/format.md`](docs/format.md), and a complete working proje
 
 Free to use under the [MIT License](LICENSE).
 
-Made by **Hussein El-Zein** — [GitHub (@HusseinElZein)](https://github.com/HusseinElZein) · [LinkedIn](https://dk.linkedin.com/in/hussein-el-zein-0656b7228)
+Made by **Hussein El-Zein** · [GitHub (@HusseinElZein)](https://github.com/HusseinElZein) · [LinkedIn](https://dk.linkedin.com/in/hussein-el-zein-0656b7228)
