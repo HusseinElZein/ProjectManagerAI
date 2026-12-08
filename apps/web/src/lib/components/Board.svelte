@@ -435,6 +435,9 @@
                 <p class="mt-0.5 truncate text-xs opacity-80" title={entry.description}>{entry.description}</p>
               {/if}
             </div>
+            <button class="btn btn-ghost shrink-0 px-2 text-xs text-muted" type="button" onclick={() => onCreateIn(entry.value)}>
+              <Icon name="plus" size={14} />New item
+            </button>
           </header>
           <!-- The list stretches to fill the column, so the whole empty column is a drop target. -->
           <div class="relative flex min-h-[60px] flex-1 flex-col p-2">
@@ -458,12 +461,6 @@
             {#if column.items.length === 0}
               <p class="pointer-events-none absolute inset-x-0 top-16 text-center text-xs text-muted">Drop here</p>
             {/if}
-          </div>
-          <div class="px-2 pb-2">
-            <button class="btn btn-ghost w-full justify-start text-xs text-muted" type="button"
-              onclick={() => onCreateIn(entry.value)}>
-              <Icon name="plus" size={14} />New item
-            </button>
           </div>
         </section>
       {/each}
