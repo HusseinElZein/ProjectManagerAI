@@ -39,25 +39,28 @@
 
 ## Quick start
 
-**Docker (recommended)** — one command, no clone, no build. Click a block to copy it, paste it into your terminal, and you're running:
+**Docker (recommended)** — one command, no clone, no build. Mount the folder that contains your repositories; the examples use your home folder. Only files inside the mounted folder are available to the app, so choose a parent folder that includes the repos you want to manage.
 
 ```sh
 docker run --pull always -d --name project-manager \
   -p 127.0.0.1:8090:8090 \
-  -v "~:/projects" \
+  -v "$HOME:/projects" \
   -v project-manager-data:/data \
   ghcr.io/husseinelzein/projectmanagerai:latest
 ```
 
-**If you are on Windows, use this command in PowerShell:**
+**If you are on Windows, use this command in PowerShell.** Set `$projects` to the folder containing your repositories; use forward slashes if you change the path (for example, `D:/Repos`):
 
 ```powershell
+$projects = $env:USERPROFILE
 docker run --pull always -d --name project-manager `
   -p 127.0.0.1:8090:8090 `
-  -v "${HOME}:/projects" `
+  --mount "type=bind,source=$projects,target=/projects" `
   -v project-manager-data:/data `
   ghcr.io/husseinelzein/projectmanagerai:latest
 ```
+
+Avoid mounting an entire drive unless you intend to give the app access to everything on it.
 
 Then open <http://127.0.0.1:8090>, click **Projects → Browse**, pick the folder you want to manage, and start creating tasks. That's it — no AI, no setup wizard, no account.
 
@@ -216,7 +219,7 @@ docker compose up -d --build
 
 Open <http://127.0.0.1:8090>.
 
-- **Which folder the app can see:** by default Compose mounts your home folder (`~` — resolved on Windows, macOS and Linux alike) at `/projects`, so the folder picker starts on your PC with nothing to configure. To mount something narrower, override for one run: `PMAI_PROJECTS=~/repos docker compose up -d --build`.
+- **Which folder the app can see:** Compose mounts your home folder at `/projects` by default. The app can only browse and edit files inside this mounted folder. If your repositories are elsewhere, set `PMAI_PROJECTS` to their parent folder before starting Compose; in PowerShell, for example: `$env:PMAI_PROJECTS = 'D:/Repos'; docker compose up -d --build`.
 - **A different port:** `PORT=3000 docker compose up -d --build` — `127.0.0.1:3000`.
 - **Link a folder:** click **Projects**, then **Browse** to click through the folder and press **Use this folder** — or type the path *as the container sees it*, such as `/projects/my-project`.
 - **Remembered everywhere:** the list of linked folders is kept in a small JSON file in the `prefs` volume. It survives restarts and rebuilds; `docker compose down -v` erases it.
