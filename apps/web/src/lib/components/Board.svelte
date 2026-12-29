@@ -7,6 +7,7 @@
   import { SEMANTIC_GLYPH, fieldLabel, toneClass } from '../format.js';
   import FieldValue from './FieldValue.svelte';
   import Icon from './Icon.svelte';
+  import Reveal from './Reveal.svelte';
 
   let {
     kind,
@@ -318,7 +319,7 @@
       <section class="card overflow-hidden" aria-label="{section.label}, {section.items.length} {section.items.length === 1 ? 'item' : 'items'}">
         <header class="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-2">
           <button
-            class="flex min-w-0 flex-1 items-center gap-2 text-left"
+            class="flex min-w-0 shrink-0 items-center gap-2 text-left"
             type="button"
             onclick={() => toggleFold(section.key)}
             aria-expanded={folded[section.key] !== true}
@@ -330,14 +331,14 @@
               {#if section.entry.semantic}<span class="text-muted" aria-hidden="true">{SEMANTIC_GLYPH[section.entry.semantic]}</span>{/if}
             {/if}
             <h3 class="text-sm font-medium">{section.label}</h3>
-            {#if section.entry?.description}
-              <span class="truncate text-xs opacity-80" title={section.entry.description}>{section.entry.description}</span>
-            {/if}
             <span class="rounded-full bg-neutral-800 px-1.5 text-xs text-neutral-400">{section.items.length}</span>
           </button>
+          {#if section.entry?.description}
+            <Reveal text={section.entry.description} class="flex-1 text-xs opacity-80" />
+          {/if}
           {#if section.value !== null}
-            <button class="btn btn-ghost ml-auto px-2 text-xs text-muted" type="button" onclick={() => onCreateIn(section.value!)}>
-              <Icon name="plus" size={14} />New item
+            <button class="btn btn-ghost ml-auto px-2 text-xs text-muted" type="button" title="New item" aria-label="New item in {section.label}" onclick={() => onCreateIn(section.value!)}>
+              <Icon name="plus" size={14} />
             </button>
           {/if}
         </header>
@@ -368,7 +369,7 @@
             {#if section.value === null}
               Nothing here yet — drag a row here to clear its grouping value.
             {:else}
-              Nothing here yet — drag a row here to make it {section.label}, or use “New item”.
+              Nothing here yet — drag a row here to make it {section.label}, or use the + button.
             {/if}
           </p>
           {/if}
@@ -428,15 +429,15 @@
             <div class="min-w-0 flex-1">
               <h3 class="flex items-center gap-1.5 text-sm font-medium">
                 {#if entry.semantic}<span class="text-muted" aria-hidden="true">{SEMANTIC_GLYPH[entry.semantic]}</span>{/if}
-                <span class="truncate">{entry.label ?? entry.value}</span>
+                <Reveal text={entry.label ?? entry.value} class="flex-1" />
                 <span class="rounded-full bg-neutral-800 px-1.5 text-xs text-neutral-400">{column.items.length}</span>
               </h3>
               {#if entry.description}
-                <p class="mt-0.5 truncate text-xs opacity-80" title={entry.description}>{entry.description}</p>
+                <Reveal text={entry.description} class="mt-0.5 text-xs opacity-80" />
               {/if}
             </div>
-            <button class="btn btn-ghost shrink-0 px-2 text-xs text-muted" type="button" onclick={() => onCreateIn(entry.value)}>
-              <Icon name="plus" size={14} />New item
+            <button class="btn btn-ghost shrink-0 px-2 text-xs text-muted" type="button" title="New item" aria-label="New item in {entry.label ?? entry.value}" onclick={() => onCreateIn(entry.value)}>
+              <Icon name="plus" size={14} />
             </button>
           </header>
           <!-- The list stretches to fill the column, so the whole empty column is a drop target. -->

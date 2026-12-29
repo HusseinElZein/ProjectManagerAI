@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const bin = (name) => path.join(root, 'node_modules', '.bin', name);
-const command = (file, args) => (process.platform === 'win32' ? `${file}.cmd` : file);
+const command = (file) => (process.platform === 'win32' ? `${file}.cmd` : file);
 
 function run(label, file, args) {
-  const child = spawn(command(bin(file), args), args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
+  // Node 20+ refuses to spawn .cmd files without a shell; plain `node` is not in .bin at all.
+  const child =
+    file === 'node'
+      ? spawn(process.execPath, args, { cwd: root, stdio: 'inherit' })
+      : spawn(command(bin(file)), args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
   child.on('exit', (code) => {
     console.log(`[dev] ${label} exited with code ${code ?? 0}`);
     shutdown(code ?? 0);
@@ -34,7 +38,7 @@ function shutdown(code = 0) {
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
-const build = spawn(command(bin('tsc'), ['-p', 'packages/core']), ['-p', 'packages/core'], { cwd: root, stdio: 'inherit' });
+const build = spawn(command(bin('tsc')), ['-p', 'packages/core'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
 build.on('exit', (code) => {
   if (code !== 0) return shutdown(code);
   children.push(run('server compiler', 'tsc', ['-p', 'apps/server', '--watch']));
