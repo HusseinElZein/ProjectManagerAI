@@ -11,6 +11,8 @@
   import ProjectSwitcher from './lib/components/ProjectSwitcher.svelte';
   import SetupGuide from './lib/components/SetupGuide.svelte';
   import Toasts from './lib/components/Toasts.svelte';
+  import ItemDialog from './lib/components/ItemDialog.svelte';
+  import { linkedItem } from './lib/linked-item.svelte.js';
   import Icon from './lib/components/Icon.svelte';
   import type { DocumentKind } from '@pm/core';
 
@@ -149,6 +151,12 @@
 
 {#if guideOpen}
   <SetupGuide onClose={() => (guideOpen = false)} />
+{/if}
+
+{#if linkedItem.current}
+  {#key `${linkedItem.current.kind}:${linkedItem.current.id}`}
+    <ItemDialog kind={linkedItem.current.kind} itemId={linkedItem.current.id} mode="view" onClose={() => linkedItem.close()} />
+  {/key}
 {/if}
 
 <Toasts />

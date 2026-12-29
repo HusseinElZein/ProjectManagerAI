@@ -88,7 +88,7 @@
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {@render summaryCard('Tasks', 'KANBAN', overview.tasks, 'kanban')}
       {@render summaryCard('QA', 'QA_BOARD', overview.qa, 'qa')}
-      {@render summaryCard('Test cases', 'TEST_CASES', { document: 'TEST_CASES', total: overview.testCases.total, grouped: false, groupBy: null, groups: [], unassigned: 0, completed: null, active: null, blocked: null, passed: null, failed: null }, 'cases')}
+      {@render summaryCard('Test cases', 'TEST_CASES', overview.testCases, 'cases')}
       {@render summaryCard('QA runs', 'QA_RUNS', overview.runs, 'runs')}
     </div>
 

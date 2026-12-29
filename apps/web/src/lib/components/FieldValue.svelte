@@ -2,6 +2,7 @@
   import { DOCUMENT_FILES, enumForField, isJsonDocumentKind, type FieldDef, type JsonDocumentKind } from '@pm/core';
   import { store } from '../store.svelte.js';
   import { pageFor, router } from '../router.svelte.js';
+  import { linkedItem } from '../linked-item.svelte.js';
   import { formatDate, isReference, markdownToText } from '../format.js';
   import EnumBadge from './EnumBadge.svelte';
   import MarkdownView from './MarkdownView.svelte';
@@ -35,6 +36,12 @@
   <a
     class="badge border border-line bg-surface-2 text-accent-ink hover:bg-accent-soft"
     href={router.href(store.project, pageFor(reference.document), reference.id)}
+    onclick={(event) => {
+      // A reference to another document opens over the current page; same-page links keep the normal flow.
+      if (linkedItem.current === null && pageFor(reference.document) === router.page) return;
+      event.preventDefault();
+      linkedItem.open(reference.document as JsonDocumentKind, reference.id);
+    }}
     title="{DOCUMENT_FILES[reference.document]} · {target?.title ?? 'Item not found'}"
   >{reference.id}{target ? ` · ${target.title}` : ''}</a>
 {:else if def.type === 'text' && def.markdown}

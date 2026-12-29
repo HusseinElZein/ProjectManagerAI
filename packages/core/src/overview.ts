@@ -41,7 +41,7 @@ export interface BoardSummary {
 export interface Overview {
   tasks: BoardSummary;
   qa: BoardSummary;
-  testCases: { total: number };
+  testCases: BoardSummary;
   runs: BoardSummary & { latestTimestamp: string | null };
   /** Items whose grouping value has the `blocked` semantic. */
   blocked: { tasks: ItemLink[]; qa: ItemLink[]; runs: ItemLink[] };
@@ -130,7 +130,7 @@ export function deriveOverview(documents: Partial<Record<JsonDocumentKind, JsonD
   return {
     tasks,
     qa,
-    testCases: { total: documents.TEST_CASES?.items.length ?? 0 },
+    testCases: summarizeBoard('TEST_CASES', documents.TEST_CASES ?? null, documents),
     runs: { ...runs, latestTimestamp: timestamps[0] ?? null },
     blocked: {
       tasks: blockedLinks('KANBAN', documents.KANBAN ?? null, documents),

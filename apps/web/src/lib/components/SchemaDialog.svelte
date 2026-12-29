@@ -257,7 +257,7 @@
 
   async function saveView() {
     const view: ViewSettings = {};
-    if (isBoard && groupBy) view.groupBy = groupBy;
+    if (groupBy) view.groupBy = groupBy;
     if (isBoard && layout === 'list') view.layout = layout;
     if (visibleFields.length > 0) view.cardFields = visibleFields.filter((name) => doc?.fields?.[name] !== undefined);
     await apply([{ op: 'setView', view }], 'Board settings saved');
@@ -487,16 +487,16 @@
 
   {:else}
     <div role="tabpanel" aria-label="Board settings" class="space-y-5">
-      {#if isBoard}
-        <div>
-          <label class="label" for="pm-group-by">Group board by</label>
-          <select id="pm-group-by" class="input max-w-sm" bind:value={groupBy} disabled={busy}>
-            <option value="">No grouping</option>
-            {#each enumFields as name (name)}<option value={name}>{fieldLabel(name, doc?.fields?.[name])}</option>{/each}
-          </select>
-          <p class="mt-1 text-xs text-muted">Columns are generated from this enum field's values.</p>
-        </div>
+      <div>
+        <label class="label" for="pm-group-by">{isBoard ? 'Group board by' : 'Group by'}</label>
+        <select id="pm-group-by" class="input max-w-sm" bind:value={groupBy} disabled={busy}>
+          <option value="">No grouping</option>
+          {#each enumFields as name (name)}<option value={name}>{fieldLabel(name, doc?.fields?.[name])}</option>{/each}
+        </select>
+        <p class="mt-1 text-xs text-muted">{isBoard ? "Columns are generated from this enum field's values." : "Used by the Overview to summarize this document's items."}</p>
+      </div>
 
+      {#if isBoard}
         <div>
           <span class="label">Board layout</span>
           <div class="flex flex-wrap gap-4 text-sm">
